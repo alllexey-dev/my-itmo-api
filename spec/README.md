@@ -38,7 +38,8 @@ curl -s https://id.itmo.ru/auth/realms/itmo/protocol/openid-connect/token \
   -d "refresh_token=<refresh_token>"
 ```
 
-Refresh token при каждом обновлении меняется: новый нужно сразу сохранить, старый больше не работает.
+При каждом обновлении приходит новый refresh token: его нужно сразу сохранить. Старый при этом не отзывается
+и продолжает работать.
 
 ### 2. Вызовите ручку
 
