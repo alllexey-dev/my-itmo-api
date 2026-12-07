@@ -913,7 +913,9 @@ paths:
       operationId: signInSportLessons
       tags: [sport]
       summary: Enroll in single free-attendance sports lessons (section_level 1)
-      description: Uses one enrollment attempt per lesson. A missed lesson burns the attempt; withdraw before it starts.
+      description: >-
+        Uses one enrollment attempt per lesson. A missed lesson burns the attempt; withdraw before it starts.
+        A refusal is HTTP 400 with error_code 137 for the whole request; an unknown lesson id is answered as enrolled.
       requestBody:
         required: true
         content:
@@ -933,6 +935,7 @@ paths:
       operationId: signOutSportLessons
       tags: [sport]
       summary: Withdraw from single sports lessons
+      description: Success carries a null result. A refusal (not enrolled, lesson in the past) is HTTP 400 with error_code 138.
       requestBody:
         required: true
         content:
@@ -941,7 +944,7 @@ paths:
               $ref: "#/components/schemas/IdList"
       responses:
         "200":
-          description: Withdrawn lesson ids
+          description: Withdrawn; result is null
           content:
             application/json:
               schema:

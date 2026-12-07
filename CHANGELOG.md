@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.5.2 - unreleased
+
+Sport enrollment answers as the server gives them (checked on a live account on
+2026-12-07).
+
+- `sport.signInLesson` reads the refusal My ITMO sends on HTTP 400 with code
+  137: it was `RetryLater`, now it is `Full` or `Rejected`. `Full` is "no free
+  places" as the only reason, with or without context after it; any other
+  reason, alone or next to it, is `Rejected`. HTTP 400 with another code and
+  HTTP 5xx stay `RetryLater`.
+- `sport.signOutLessons` returns an empty list for the null result the server
+  answers a withdrawal with; 2.5.0 and 2.5.1 threw `MyItmoException.Empty` for
+  a successful withdrawal.
+- Specification: the enrollment and withdrawal codes (137, 138 on HTTP 400), the
+  refusal reasons, answers to unknown lesson ids and to simultaneous requests
+  for one lesson.
+
 ## 2.5.1 - 2026-11-19
 
 A successful answer without its payload is no longer reported as a decode
