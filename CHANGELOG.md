@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.5.2 - unreleased
+## 2.5.2 - 2026-12-09
 
 Sport enrollment answers as the server gives them (checked on a live account on
 2026-12-07).
