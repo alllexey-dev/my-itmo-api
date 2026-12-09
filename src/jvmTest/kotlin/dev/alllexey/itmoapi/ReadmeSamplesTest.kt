@@ -68,8 +68,9 @@ class ReadmeSamplesTest {
     // README sportfind end
 
     // README sportcancel begin
-    suspend fun cancel(itmo: MyItmo, lessonId: Long): Boolean =
-        lessonId in itmo.sport.signOutLessons(listOf(lessonId))
+    suspend fun cancel(itmo: MyItmo, lessonId: Long) {
+        itmo.sport.signOutLessons(listOf(lessonId))
+    }
     // README sportcancel end
 
     // README barsjournal begin
