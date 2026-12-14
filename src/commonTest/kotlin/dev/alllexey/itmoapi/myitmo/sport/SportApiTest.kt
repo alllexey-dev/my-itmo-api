@@ -177,8 +177,16 @@ class SportApiTest {
     }
 
     @Test
-    fun enrollment137AndWithdrawal130RetainAllServerReasons() = runTest {
-        for ((method, code, name) in listOf(Triple(HttpMethod.Post, 137, "sign-in-error"), Triple(HttpMethod.Delete, 130, "sign-out-error"))) {
+    fun withdrawalAnsweredWithANullResultIsAnEmptyList() = runTest {
+        val result = mockExchange(
+            "/api/sport/sign/schedule/lessons", fixture("sport/sign-out.json"), method = HttpMethod.Delete, body = "[500001]",
+        ) { SportApiImpl(it).signOutLessons(listOf(500001)) }
+        assertTrue(result.isEmpty())
+    }
+
+    @Test
+    fun enrollment137AndWithdrawal138RetainAllServerReasons() = runTest {
+        for ((method, code, name) in listOf(Triple(HttpMethod.Post, 137, "sign-in-error"), Triple(HttpMethod.Delete, 138, "sign-out-error"))) {
             for (status in listOf(200, 400)) {
                 val failure = assertFailsWith<MyItmoException.Api> {
                     mockExchange("/api/sport/sign/schedule/lessons", fixture("sport/$name.json"), method = method, body = "[500001]", status = status) {
@@ -188,7 +196,11 @@ class SportApiTest {
                 }
                 assertEquals(code, failure.errorCode)
                 assertEquals(status, failure.status)
-                val expected = if (code == 137) "[cannot enroll student: [daily limit], [overlapping enrollment], [weekly limit]]" else "[cannot withdraw student: [not enrolled]]"
+                val expected = if (code == 137) {
+                    "нельзя записать студента: Выбрано 1 занятие в этот день, Есть запись на занятия в это время: Синтетика в 2026-01-15"
+                } else {
+                    "нельзя отписать студента: вы не записаны на это занятие"
+                }
                 assertEquals(expected, failure.serverMessage)
             }
         }

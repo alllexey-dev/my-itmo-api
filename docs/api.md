@@ -69,8 +69,8 @@
 | `sport.getSportTypes()` | `List<IdValuePair>`: виды спорта | `GET /api/sport/sport_types` |
 | `sport.getSportSignLimits()` | `Map<Long, Map<Long, SportSignLimit>>`: лимиты записи; пустая карта - особых ограничений нет | `GET /api/sport/sign/schedule/limits` |
 | `sport.signInLesson(lessonId)` | `SportSignResult`: записан, мест нет, отказ или решения нет. Не бросает `MyItmoException`. `lessonId` - это `SportLesson.id` из расписания ([как записаться](sport.md)) | `POST /api/sport/sign/schedule/lessons` |
-| `sport.signInLessons(lessonIds)` | `List<Long>`: занятия, на которые записали. Отказ - `MyItmoException.Api` | `POST /api/sport/sign/schedule/lessons` |
-| `sport.signOutLessons(lessonIds)` | `List<Long>`: занятия, с которых сняли запись | `DELETE /api/sport/sign/schedule/lessons` |
+| `sport.signInLessons(lessonIds)` | `List<Long>`: занятия, на которые записали. Отказ - `MyItmoException.Api` с кодом 137 на весь запрос | `POST /api/sport/sign/schedule/lessons` |
+| `sport.signOutLessons(lessonIds)` | `List<Long>`: пустой список, сервер не перечисляет снятые записи. Не записан - `MyItmoException.Api` с кодом 138 | `DELETE /api/sport/sign/schedule/lessons` |
 | `sport.getChosenSportSections()` | `List<ChosenSportSection>`: выбранные секции и регулярные слоты | `GET /api/sport/sign/chosen` |
 | `sport.getPersonalSportCalendar(dateStart, dateEnd)` | `List<SportSchedule>`: личный календарь, включая прошедшие занятия | `GET /api/sport/personal/calendar` |
 | `sport.getSportScore(semesterId = null)` | `SportScore`: баллы и история начислений | `GET /api/sport/personal/score` |

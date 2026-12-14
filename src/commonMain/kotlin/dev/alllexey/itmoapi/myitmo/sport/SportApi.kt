@@ -54,7 +54,11 @@ public interface SportApi {
     @Throws(MyItmoException::class, CancellationException::class)
     public suspend fun getChosenSportSections(): List<ChosenSportSection>
 
-    /** POST /api/sport/sign/schedule/lessons; Enroll in lesson IDs; returns successful enrollment IDs. Code 137 carries localized reasons in error_message (daily/weekly limit or overlapping enrollment). */
+    /**
+     * POST /api/sport/sign/schedule/lessons; Enroll in lesson IDs; returns successful enrollment IDs. A refusal is
+     * code 137 on HTTP 400 for the whole request, with localized reasons in error_message (no free places, the daily
+     * or weekly limit, an enrollment at the same time and others); nothing is enrolled then.
+     */
     @Throws(MyItmoException::class, CancellationException::class)
     public suspend fun signInLessons(lessonIds: List<Long>): List<Long>
 
@@ -70,7 +74,11 @@ public interface SportApi {
         sportSignResultOf(failure)
     }
 
-    /** DELETE /api/sport/sign/schedule/lessons; Withdraw from lesson IDs using DELETE with a JSON body; returns withdrawn IDs. Code 130 carries reasons in error_message, including not enrolled. */
+    /**
+     * DELETE /api/sport/sign/schedule/lessons; Withdraw from lesson IDs using DELETE with a JSON body. The server
+     * answers a withdrawal with a null result (observed 2026-12-07), returned as an empty list; IDs are returned
+     * only when it lists them. Code 138 on HTTP 400 carries reasons in error_message, including not enrolled.
+     */
     @Throws(MyItmoException::class, CancellationException::class)
     public suspend fun signOutLessons(lessonIds: List<Long>): List<Long>
 
@@ -160,12 +168,12 @@ internal class SportApiImpl(private val transport: ItmoTransport) : SportApi {
         setBody(ItmoApiJson.encodeToString(ListSerializer(Long.serializer()), lessonIds))
     }
 
-    override suspend fun signOutLessons(lessonIds: List<Long>): List<Long> = transport.result(
+    override suspend fun signOutLessons(lessonIds: List<Long>): List<Long> = transport.resultOrNull(
         ListSerializer(Long.serializer()), HttpMethod.Delete, "api/sport/sign/schedule/lessons",
     ) {
         contentType(ContentType.Application.Json)
         setBody(ItmoApiJson.encodeToString(ListSerializer(Long.serializer()), lessonIds))
-    }
+    }.orEmpty()
 
     override suspend fun getSportTypes(): List<IdValuePair> = transport.result(
         ListSerializer(IdValuePair.serializer()), HttpMethod.Get, "api/sport/sport_types",
