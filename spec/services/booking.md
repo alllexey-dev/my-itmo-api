@@ -38,7 +38,7 @@ Android-приложения.
 | GET | `/api/booking/users/event/mostPopular?counts` | Частые названия мероприятий для подсказки в форме: массив строк | проверено (2026-12-14) |
 | POST | `/api/booking/bookings/` | Создать бронь: массив ровно из одного объекта; ответ - `[{status, booking_id}]` | проверено (2026-12-14) |
 | PATCH | `/api/booking/bookings/` | Изменить бронь владельца в статусе 5: то же тело плюс `booking_id`, `event_name` | сайт |
-| DELETE | `/api/booking/bookings/{id}` | Отменить свою бронь до начала; ответ `result: null` | проверено (2026-12-14) |
+| DELETE | `/api/booking/bookings/{id}` | Отменить свою бронь до начала; ответ `result: null`, повторная отмена - HTTP 400 `already_cancelled_booking` | проверено (2026-12-14) |
 
 Приложение использует те же пути; `roomBookings` у него захардкожен со статусами `1,2,6,8`, список броней - с
 `dateStart`. Отдельно в каталоге приложения: GET `https://dev.my.itmo.su/api/booking/users/status` и
@@ -72,7 +72,14 @@ GET `https://dev.my.itmo.su/api/booking/users/event/mostPopular?counts=2` (ст�
 {"error_code": null, "error_message": null, "result": [{"status": 2, "booking_id": 123}]}
 ```
 
-`booking_id` - id новой брони, `status` - её статус. Ответ DELETE: HTTP 200, `result: null`.
+`booking_id` - id новой брони, `status` - её статус. Ответ DELETE: HTTP 200, `result: null`. Повторная отмена уже
+отменённой брони (проверено 2026-12-14) - HTTP 400:
+
+```json
+{"error_code": "already_cancelled_booking", "error_message": "бронирование уже отменено", "error_details": {"end_datetime": "...", "name": "...", "room": {"room_id": 1, "room_name": "...", "room_number": "..."}}, "result": null}
+```
+
+`error_details` здесь - объект брони, а в отказе по дате - строка; `error_code` в обоих случаях строка.
 
 Горизонт брони. Настоящий горизонт - в `dictionary/rooms/categories` (`min_days`, `max_days`; `max_days` у
 большинства категорий `null`) и в `min_booking_days`, `max_booking_days` самого помещения из `roomsInCategory`. У
@@ -81,7 +88,7 @@ GET `https://dev.my.itmo.su/api/booking/users/event/mostPopular?counts=2` (ст�
 допустимы даты от сегодня до сегодня + `max_days` - 1 (проверено 2026-12-14). Какая из двух границ (категории или
 помещения) действует, если они расходятся, не проверено.
 
-Тело POST (сайт; создание с пустыми `co_bookers` и `equipment` проверено, остальное - по коду сайта):
+Тело POST (сайт; проверено с пустыми и непустыми `co_bookers` и с пустым `equipment`, остальное - по коду сайта):
 
 | Поле | Значение |
 |---|---|
@@ -90,7 +97,7 @@ GET `https://dev.my.itmo.su/api/booking/users/event/mostPopular?counts=2` (ст�
 | `participants` | Число участников; сайт держит его в пределах вместимости, сервер не проверяет |
 | `contact_phone` | Сайт шлёт `+7 (XXX) XXX-XX-XX`, переформатируя `+7XXXXXXXXXX` из `users/status`; сервер формат не проверяет |
 | `event_id` | `null` |
-| `co_bookers` | Сайт: массив ISU (числа); приложение: объекты `{isu, fio}`. С непустым списком не вызывалось |
+| `co_bookers` | Сайт: массив ISU (числа), проверено: сервер принимает, в `bookings/my` они приходят как `[{isu, fio}]`. Приложение: объекты `{isu, fio}`, не проверено |
 | `start_datetime`, `end_datetime` | Московское время без зоны, `YYYY-MM-DD HH:mm` (в ответах `bookings/my` - ISO со смещением, `2026-12-17T08:00:00+03:00`) |
 | `room_id` | Помещение |
 | `equipment` | `[{equipment_id, equipment_name, count}]`, может быть пустым |
@@ -102,7 +109,8 @@ GET `https://dev.my.itmo.su/api/booking/users/event/mostPopular?counts=2` (ст�
 владельцу брони в статусе 5 "На редактировании". Ответ не известен.
 
 Соорганизаторов сайт ищет через `GET /api/personalities/persons?q=...&offset=0&limit=50` (см.
-[personalities.md](personalities.md)) и не даёт добавить самого себя.
+[personalities.md](personalities.md)) и не даёт добавить самого себя. Сервер себя в соорганизаторах принимает
+(проверено 2026-12-14: владелец был указан своим же соорганизатором).
 
 Правила клиента сайта: 08:00-23:00, не меньше 30 минут, не в прошлом, в горизонте категории, без пересечения
 с занятыми статусами, участники в пределах вместимости, телефон `+7 (XXX) XXX-XX-XX`. Отмена: только владелец,
@@ -110,7 +118,10 @@ GET `https://dev.my.itmo.su/api/booking/users/event/mostPopular?counts=2` (ст�
 
 Сервер этих правил не проверяет (проверено 2026-12-14). Приняты (HTTP 200, бронь в статусе 2 создана, затем
 отменена): конец раньше начала (09:00 -> 08:30), `participants: 5` при `max_cap: 1`, слот вне 08:00-23:00
-(06:00-06:30), `contact_phone: "123"`. Клиент обязан проверять их сам.
+(06:00-06:30), `contact_phone: "123"`. Пересечения тоже не проверяются, по крайней мере у одного владельца: пока
+существовала бронь места на 08:00-08:30 (статус 2), тот же аккаунт создал ещё две на то же место - на тот же слот
+08:00-08:30 и на пересекающийся 08:15-08:45 (обе HTTP 200, статус 2). Отклоняет ли сервер пересечение с чужой
+бронью, не проверено. Клиент обязан проверять всё это сам, пересечения - по `roomBookings` перед созданием.
 
 Единственная замеченная серверная проверка - дата начала. Отказ выглядит как ошибка сервера, HTTP 500:
 
@@ -131,13 +142,17 @@ GET `https://dev.my.itmo.su/api/booking/users/event/mostPopular?counts=2` (ст�
 `end_datetime` (ISO со смещением), `name`, `participants`, `owner_isu`, `owner_fio`, `contact_phone`,
 `room {room_id, room_name, room_number, address, min_booking_days, max_booking_days}` (горизонт `null`),
 `equipment`, `status {status_id, status_name}`, `invite`, `additional_info` (`null`, даже если POST отправил пустую
-строку), `event`, `co_bookers`, `created_at`, `category {category_id, category_name}`, `building_id`,
+строку), `event`, `co_bookers` (`[{isu, fio}]`, пусто без соорганизаторов), `created_at`, `category {category_id, category_name}`, `building_id`,
 `link_to_virtual_room`, `link_for_invite_to_virtual_room`, `password_for_virtual_room`, `password_for_room`.
 
 Форма элемента `roomsInCategory`: `room_id`, `room_name`, `category {category_id, category_name, min_days: null,
 max_days: null}`, `group {group_id, group_name, can_book_unconfirmed}`, `room_number`, `building_id`, `address`,
 `area`, `floor` (наблюдались `null`), `min_cap`, `max_cap`, `min_booking_days`, `max_booking_days` (числа),
 `equipment`, `photo_link`, `photo_link_extension`, `photo_link_small`, `photo_link_small_extension`.
+
+Форма `roomBookings` (проверено 2026-12-14): список `{room_id, room_name, room_number, address, bookings}` для
+каждого помещения категории; элемент `bookings` - `{booking_id, booking_name, start_datetime, end_datetime,
+owner_isu, owner_fio, status {status_id, status_name}}`.
 
 ## Спецификация
 
@@ -162,7 +177,7 @@ max_days: null}`, `group {group_id, group_name, can_book_unconfirmed}`, `room_nu
 | `itmo.booking.getBookingStatuses` | `GET /api/booking/bookings/statuses` |
 | `itmo.booking.createBooking` | `POST /api/booking/bookings/`: `Created` с `booking_id` и статусом; отказ по дате на HTTP 500 - `TooLate`, `TooEarly`; любой другой HTTP 500 - `MyItmoException.Http` |
 | `itmo.booking.updateBooking` | `PATCH /api/booking/bookings/` (по коду сайта; читается только успех конверта) |
-| `itmo.booking.cancelBooking` | `DELETE /api/booking/bookings/{id}` |
+| `itmo.booking.cancelBooking` | `DELETE /api/booking/bookings/{id}`: `Cancelled`; HTTP 400 `already_cancelled_booking` - `AlreadyCancelled`; остальное - исключение |
 
 Правила клиента (время, порядок начала и конца, длительность, горизонт, пересечения, вместимость, формат телефона,
 кто может отменить или изменить) библиотека не проверяет: это задача приложения, сервер их тоже не проверяет.
@@ -188,12 +203,14 @@ max_days: null}`, `group {group_id, group_name, can_book_unconfirmed}`, `room_nu
 
 - `roomsInCategory` иногда отвечает 500; чтения стоит повторять.
 - Смысл `can_book_unconfirmed` у группы не подтверждён (вероятно, бронь без согласования).
-- Расхождение тел сайта и приложения (`tech_support` и `need_tech_support`, формат `co_bookers`: ISU или
-  `{isu, fio}`) не проверено на сервере: принимает ли сервер соорганизатора и в каком формате, неизвестно.
+- Формат `co_bookers` сайта (ISU) сервер принимает (проверено 2026-12-14, соорганизатором был сам владелец).
+  Формат приложения (`{isu, fio}` в POST) и `need_tech_support` не проверялись. Получает ли уведомление
+  соорганизатор, отличный от владельца, неизвестно.
 - PATCH, его ответ и правила статуса 5 восстановлены по коду сайта, живьём не вызывались. Отказывает ли PATCH по
   дате начала так же, как POST, неизвестно.
-- Сервер не проверяет время, длительность, вместимость и телефон (проверено 2026-12-14): некорректная бронь
-  создаётся и, вероятно, уходит на согласование как есть. Проверки обязан делать клиент.
+- Сервер не проверяет время, длительность, вместимость, телефон и пересечения с бронями того же владельца
+  (проверено 2026-12-14): некорректная или двойная бронь создаётся и, вероятно, уходит на согласование как есть.
+  Проверки обязан делать клиент. Пересечение с чужой бронью не проверялось.
 - Отказ по дате неотличим от сбоя по `error_code` (оба `internal_server_error` на HTTP 500); различать можно только
   по `error_details`, текст которого может измениться.
 - Серверные лимиты (число активных броней, длительность) не известны.

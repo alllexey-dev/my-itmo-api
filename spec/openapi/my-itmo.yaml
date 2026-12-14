@@ -1272,8 +1272,9 @@ paths:
       summary: Book a room (array with exactly one booking)
       description: |
         Checked live on 2026-12-14. The server checks only the start date: a booking ending before
-        it starts, with more participants than `max_cap`, outside 08:00-23:00 or with the phone `123`
-        was accepted. Clients must validate before calling. A start in the past or beyond the
+        it starts, with more participants than `max_cap`, outside 08:00-23:00, with the phone `123`, or
+        overlapping another booking of the same owner for the same room was accepted (an overlap with
+        another person's booking was not tried). Clients must validate before calling. A start in the past or beyond the
         category horizon (exclusive: `max_days` 7 allows today to today + 6) is refused with HTTP 500,
         see the `500` response.
       requestBody:
@@ -1364,6 +1365,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ResultResponse"
+        "400":
+          description: |
+            The booking is already cancelled: `error_code` is the string `already_cancelled_booking`
+            and `error_details` holds the booking object (end_datetime, name, room, ...).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingServerError"
         default:
           $ref: "#/components/responses/Error"
   /api/requests/all:
@@ -2630,6 +2639,14 @@ components:
               type: string
         co_bookers:
           type: array
+          description: Co-bookers with names, personal data; the POST sends ISU numbers only
+          items:
+            type: object
+            properties:
+              isu:
+                type: integer
+              fio:
+                type: string
         building_id:
           type: [integer, "null"]
         link_to_virtual_room:
@@ -2849,7 +2866,7 @@ components:
           type: [integer, "null"]
         co_bookers:
           type: array
-          description: ISU numbers, as the portal code sends them; a non-empty list was never sent live
+          description: ISU numbers, the portal's format; accepted live (2026-12-14), the owner included
           items:
             type: integer
         start_datetime:
@@ -2916,17 +2933,19 @@ components:
           type: boolean
     BookingServerError:
       type: object
-      description: Error envelope of the booking service on HTTP 500; error_code is a string here
+      description: Error envelope of the booking service with a string error_code (HTTP 500 date refusal, HTTP 400 repeated cancellation)
       properties:
         error_code:
           type: [string, "null"]
-          description: '"internal_server_error"'
+          description: '"internal_server_error" or "already_cancelled_booking"'
         error_message:
           type: [string, "null"]
           description: Localized, "ошибка сервера"
         error_details:
-          type: [string, "null"]
-          description: '"start_datetime is too late" or "start_datetime is too early" for the start date refusal'
+          type: [string, object, "null"]
+          description: |
+            A string for the start date refusal ("start_datetime is too late" or "start_datetime is too
+            early"), the booking object for a repeated cancellation
         result:
           type: "null"
     RequestOption:

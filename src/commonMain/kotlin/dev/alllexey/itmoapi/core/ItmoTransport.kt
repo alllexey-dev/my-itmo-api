@@ -115,6 +115,23 @@ internal class ItmoTransport(internal val client: HttpClient, private val baseUr
         return success(response.result ?: throw MyItmoException.Empty())
     }
 
+    /** Like [send], but an unsuccessful status whose body is a JSON object is first offered to [refusal], as in
+     * [resultOrRefusal]; a successful envelope answers [success].
+     */
+    suspend fun <R : Any> sendOrRefusal(
+        method: HttpMethod,
+        path: String,
+        refusal: (status: Int, body: JsonObject) -> R?,
+        success: R,
+        configure: HttpRequestBuilder.() -> Unit = {},
+    ): R {
+        val (status, body) = exchange(method, path, configure) { it.bodyAsText() }
+        val tree = parseTree(body)
+        if (status !in 200..299 && tree is JsonObject) refusal(status, tree)?.let { return it }
+        decode(ResultResponse.serializer(JsonElement.serializer().nullable), status, tree)
+        return success
+    }
+
     suspend fun <T> execute(
         deserializer: DeserializationStrategy<T>,
         method: HttpMethod,

@@ -55,6 +55,11 @@ public data class RoomBooking(
     public val room: BookedRoom = BookedRoom(),
     /** Booked equipment; empty when none. */
     public val equipment: List<BookingEquipment> = emptyList(),
+    /** Co-bookers with their ISU numbers and names, personal data; empty when none. The POST sends ISU numbers
+     * only ([NewRoomBooking.coBookers]); the server adds the names.
+     */
+    @SerialName("co_bookers")
+    public val coBookers: List<BookingCoBooker> = emptyList(),
     /** Status of the booking, see [BookingStatus]. */
     public val status: BookingStatus = BookingStatus(),
     /** Category of the booked room: only [BookingRoomCategory.categoryId] and [BookingRoomCategory.categoryName]. */
@@ -75,8 +80,6 @@ public data class RoomBooking(
     @SerialName("password_for_room")
     public val passwordForRoom: String? = null,
 ) {
-    // TODO: co_bookers was only an empty array; the site sends ISU numbers and the my.itmo app {isu, fio} objects.
-    // val coBookers: List<?>
     // TODO: created_at is a string whose format has not been checked.
     // val createdAt: ?
     // TODO: invite and event were only null.
@@ -86,6 +89,19 @@ public data class RoomBooking(
 
     override fun toString(): String =
         "RoomBooking(bookingId=$bookingId, roomId=${room.roomId}, start=$start, end=$end, status=$status, details=[redacted])"
+}
+
+/** A co-booker of a [RoomBooking], `{isu, fio}`. Personal data: never log it; [toString] leaves it out.
+ * Non-null defaults are client fallbacks, not evidence of wire optionality.
+ */
+@Serializable
+public data class BookingCoBooker(
+    /** ISU number of the co-booker. */
+    public val isu: Long = 0,
+    /** Full name of the co-booker. */
+    public val fio: String = "",
+) {
+    override fun toString(): String = "BookingCoBooker([redacted])"
 }
 
 /** The room of a [RoomBooking]. Non-null defaults are client fallbacks, not evidence of wire optionality. */

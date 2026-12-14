@@ -66,7 +66,12 @@
         "invite": null,
         "additional_info": null,
         "event": null,
-        "co_bookers": [],
+        "co_bookers": [
+          {
+            "isu": 100003,
+            "fio": "Тестов Соорганизатор Тестович"
+          }
+        ],
         "created_at": "synthetic",
         "category": {
           "category_id": 9201,

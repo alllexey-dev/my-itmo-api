@@ -99,8 +99,8 @@ class FixtureDecodeTest {
         put("booking/create.json", ResultResponse.serializer(ListSerializer(CreatedBookingWire.serializer())))
         put("booking/popular-events.json", ResultResponse.serializer(ListSerializer(String.serializer())))
         for (name in listOf("cancel", "error")) put("booking/$name.json", untyped)
-        // The HTTP 500 envelope has a string error_code, which ResultResponse does not model.
-        for (name in listOf("create-too-late", "create-too-early", "create-server-error")) {
+        // The refusal envelopes have a string error_code, which ResultResponse does not model.
+        for (name in listOf("create-too-late", "create-too-early", "create-server-error", "cancel-already")) {
             put("booking/$name.json", JsonElement.serializer())
         }
 

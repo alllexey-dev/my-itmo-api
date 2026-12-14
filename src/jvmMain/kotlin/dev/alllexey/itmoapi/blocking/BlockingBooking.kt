@@ -59,5 +59,5 @@ public class BlockingBooking internal constructor(private val api: BookingApi) {
 
     /** Blocking [BookingApi.cancelBooking]. */
     @Throws(MyItmoException::class)
-    public fun cancelBooking(bookingId: Long): Unit = runBlocking { api.cancelBooking(bookingId) }
+    public fun cancelBooking(bookingId: Long): CancelBookingResult = runBlocking { api.cancelBooking(bookingId) }
 }

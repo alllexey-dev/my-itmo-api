@@ -173,6 +173,9 @@ class BookingApiTest {
         assertNull(booking.linkToVirtualRoom)
         val text = booking.toString()
         assertFalse("Тестова" in text || "900" in text, "Personal data must stay out of toString")
+        assertEquals(listOf(BookingCoBooker(100003, "Тестов Соорганизатор Тестович")), booking.coBookers)
+        assertTrue(mine.bookings.first().coBookers.isEmpty())
+        assertFalse("100003" in text || "Соорганизатор" in text || "100003" in booking.coBookers.single().toString())
 
         val empty = mockExchange("/api/booking/bookings/my", fixture("booking/my-empty.json")) {
             BookingApiImpl(it).getMyBookings()
@@ -343,14 +346,52 @@ class BookingApiTest {
 
     @Test
     fun cancelDeletesTheBookingById() = runTest {
-        mockExchange("/api/booking/bookings/9701", fixture("booking/cancel.json"), method = HttpMethod.Delete) {
+        assertEquals(CancelBookingResult.Cancelled, mockExchange("/api/booking/bookings/9701", fixture("booking/cancel.json"), method = HttpMethod.Delete) {
             BookingApiImpl(it).cancelBooking(9701)
-        }
+        })
         val failure = assertFailsWith<MyItmoException.Api> {
             mockExchange("/api/booking/bookings/9701", fixture("booking/error.json"), method = HttpMethod.Delete) {
                 BookingApiImpl(it).cancelBooking(9701)
             }
         }
         assertEquals(100, failure.errorCode)
+    }
+
+    @Test
+    fun cancelReadsAnAlreadyCancelledBookingOnHttp400() = runTest {
+        assertEquals(CancelBookingResult.AlreadyCancelled, mockExchange(
+            "/api/booking/bookings/9700", fixture("booking/cancel-already.json"), method = HttpMethod.Delete, status = 400,
+        ) { BookingApiImpl(it).cancelBooking(9700) })
+    }
+
+    @Test
+    fun cancelKeepsOtherFailuresAsExceptions() = runTest {
+        // The code only counts on HTTP 400; other string codes and statuses stay HTTP failures.
+        val cases = listOf(
+            fixture("booking/cancel-already.json") to 500,
+            fixture("booking/create-server-error.json") to 400,
+            fixture("booking/create-too-late.json") to 500,
+            "{}" to 400,
+        )
+        for ((response, status) in cases) {
+            val failure = assertFailsWith<MyItmoException.Http> {
+                mockExchange("/api/booking/bookings/9700", response, method = HttpMethod.Delete, status = status) {
+                    BookingApiImpl(it).cancelBooking(9700)
+                }
+            }
+            assertEquals(status, failure.status)
+        }
+    }
+
+    @Test
+    fun aStringCodeWithObjectDetailsIsAnHttpFailureForOtherCalls() = runTest {
+        // Other calls do not read the refusal: the envelope with a string code and object details still decodes
+        // to the usual failure, not a decode error.
+        val failure = assertFailsWith<MyItmoException.Http> {
+            mockExchange("/api/booking/bookings/my", fixture("booking/cancel-already.json"), status = 400) {
+                BookingApiImpl(it).getMyBookings()
+            }
+        }
+        assertEquals(400, failure.status)
     }
 }

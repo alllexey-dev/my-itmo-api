@@ -54,4 +54,4 @@ internal fun horizonRefusalOf(status: Int, body: JsonObject): CreateBookingResul
     }
 }
 
-private fun JsonObject.stringOrNull(key: String): String? = (get(key) as? JsonPrimitive)?.takeIf { it.isString }?.content
+internal fun JsonObject.stringOrNull(key: String): String? = (get(key) as? JsonPrimitive)?.takeIf { it.isString }?.content

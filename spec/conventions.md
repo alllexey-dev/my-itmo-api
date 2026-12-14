@@ -40,6 +40,7 @@
 | 135 | Запись на спорт | Выбор ещё не открыт | сайт |
 | 137 | `POST /api/sport/sign/schedule/lessons`, `.../lesson_groups/{id}` | Нельзя записать: HTTP 400, `нельзя записать студента: <причины>` ([причины](services/sport.md#модели-и-правила)) | проверено |
 | `"internal_server_error"` | `POST /api/booking/bookings/` | Строка вместо числа, HTTP 500, причина в `error_details`: `start_datetime is too late` (начало в прошлом), `start_datetime is too early` (за горизонтом). С тем же кодом приходит и настоящий сбой ([бронирование](services/booking.md#модели-и-правила)) | проверено |
+| `"already_cancelled_booking"` | `DELETE /api/booking/bookings/{id}` | Бронь уже отменена: HTTP 400, строка вместо числа, `error_details` - объект брони | проверено |
 
 Коды 90-94 и 102 сняты 2026-11-18. Ошибки авторизации приходят в конверте того сервиса, к которому шёл запрос: у расписания
 это `{code, message, data}`, у остальных - `{error_code, error_message, result}`. Клиенту достаточно смотреть на

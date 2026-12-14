@@ -18,8 +18,8 @@ import kotlinx.serialization.builtins.serializer
  * Reading order: [getRoomGroups] -> [getRoomCategories] (the booking horizon) -> [getRoomsInCategory]
  * (capacity, equipment) -> [getRoomBookings] (occupancy on a date). [searchRooms] finds a room by name or number.
  *
- * Neither the library nor the server checks the booking rules, except the start date; the app must, see
- * [NewRoomBooking]. Who may cancel: only the owner ([RoomBooking.ownerIsu]), in statuses 1, 2, 4, 5, 6, before the
+ * Neither the library nor the server checks the booking rules (overlaps included), except the start date; the app
+ * must, see [NewRoomBooking]. Who may cancel: only the owner ([RoomBooking.ownerIsu]), in statuses 1, 2, 4, 5, 6, before the
  * start. The read calls, [getRoomsInCategory] in particular, sometimes answer HTTP 500 ([MyItmoException.Http]) and
  * succeed on a retry; retry only reads, never [createBooking], [updateBooking] or [cancelBooking].
  */
@@ -85,15 +85,17 @@ public interface BookingApi {
     /** POST /api/booking/bookings/; books a room. The body is an array with exactly this one booking.
      *
      * The server accepts nearly anything (checked live on 2026-12-14): an end before the start, more participants
-     * than [BookingRoom.maxCapacity], a slot outside 08:00-23:00 and a phone such as `123` all created a booking.
-     * Validate [booking] before calling, see [NewRoomBooking]. The one server check is the start date, answered as
+     * than [BookingRoom.maxCapacity], a slot outside 08:00-23:00, a phone such as `123` and a slot that overlaps
+     * another booking of the same owner in the same room all created a booking (whether it refuses an overlap with
+     * another person's booking was not checked). Validate [booking] before calling, overlaps against
+     * [getRoomBookings] included, see [NewRoomBooking]. The one server check is the start date, answered as
      * [CreateBookingResult.TooLate] (the start has passed) or [CreateBookingResult.TooEarly] (beyond the horizon);
      * on success the answer carries the new booking's id, [CreateBookingResult.Created].
      *
      * Any other failure throws, an HTTP 500 that is not the start date refusal included ([MyItmoException.Http]).
      * Never retry a failed call blindly: the booking may have been created; look in [getMyBookings] first.
-     * Co-bookers, equipment and technical support are sent as the site's code sends them; the server's answer to
-     * a non-empty [NewRoomBooking.coBookers] was not checked live.
+     * Co-bookers go as ISU numbers, the site's format, which the server accepts (checked live; it accepted the
+     * owner as their own co-booker). Equipment and technical support follow the site's code, not checked live.
      */
     @Throws(MyItmoException::class, CancellationException::class)
     public suspend fun createBooking(booking: NewRoomBooking): CreateBookingResult
@@ -109,10 +111,12 @@ public interface BookingApi {
     public suspend fun updateBooking(bookingId: Long, booking: NewRoomBooking)
 
     /** DELETE /api/booking/bookings/{bookingId}; cancels the booking, which then gets status 7 (cancelled) and stays
-     * in [getMyBookings]. Only the owner may cancel, in statuses 1, 2, 4, 5, 6 and before the start; the library does not check this.
+     * in [getMyBookings]: [CancelBookingResult.Cancelled]. A booking cancelled before answers HTTP 400 with
+     * `already_cancelled_booking`, returned as [CancelBookingResult.AlreadyCancelled]; any other failure throws.
+     * Only the owner may cancel, in statuses 1, 2, 4, 5, 6 and before the start; the library does not check this.
      */
     @Throws(MyItmoException::class, CancellationException::class)
-    public suspend fun cancelBooking(bookingId: Long)
+    public suspend fun cancelBooking(bookingId: Long): CancelBookingResult
 }
 
 internal class BookingApiImpl(private val transport: ItmoTransport) : BookingApi {
@@ -185,7 +189,10 @@ internal class BookingApiImpl(private val transport: ItmoTransport) : BookingApi
         }
     }
 
-    override suspend fun cancelBooking(bookingId: Long) {
-        transport.send(HttpMethod.Delete, "api/booking/bookings/$bookingId")
-    }
+    override suspend fun cancelBooking(bookingId: Long): CancelBookingResult = transport.sendOrRefusal(
+        HttpMethod.Delete,
+        "api/booking/bookings/$bookingId",
+        refusal = ::cancelRefusalOf,
+        success = CancelBookingResult.Cancelled,
+    )
 }

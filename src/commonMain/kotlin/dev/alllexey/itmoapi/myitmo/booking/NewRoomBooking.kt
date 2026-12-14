@@ -18,15 +18,15 @@ import kotlinx.serialization.json.put
  *
  * The library sends what it is given and checks nothing, and neither does the server: a live check (2026-12-14)
  * created bookings that ended before they started, had more participants than the room holds, lay outside
- * 08:00-23:00 and had the phone `123`. The only rule the server enforces is the start date (see
- * [CreateBookingResult]). The app must check the rest before calling, as the site does:
+ * 08:00-23:00, had the phone `123` or overlapped another booking of the same owner in the same room. The only
+ * rule the server enforces is the start date (see [CreateBookingResult]). The app must check the rest before calling, as the site does:
  * - [end] after [start], between 08:00 and 23:00 Moscow time, at least 30 minutes long, not in the past;
  * - the date within the horizon: today .. today + [BookingRoomCategory.maxDays] - 1 (the server refuses
  *   today + maxDays);
  * - no overlap with bookings in statuses 1, 2, 5, 6, 8 ([BookingApi.getRoomBookings]);
  * - [participants] within [BookingRoom.minCapacity]..[BookingRoom.maxCapacity];
  * - [contactPhone] exactly `+7 (XXX) XXX-XX-XX`, see [formatPhone];
- * - not the user among [coBookers] (the site refuses it).
+ * - not the user among [coBookers] (the site refuses it; the server accepted it).
  *
  * The phone and the co-bookers are personal data: [toString] leaves them out.
  */
@@ -45,8 +45,9 @@ public data class NewRoomBooking(
     public val end: LocalDateTime,
     /** Comment, may be empty. [RoomBooking.additionalInfo] reads an empty one back as null. */
     public val additionalInfo: String = "",
-    /** ISU numbers of co-bookers, sent as `co_bookers` the way the site sends them. Known from the site's code
-     * only: whether the server accepts a co-booker was not checked live. Find people with
+    /** ISU numbers of co-bookers, sent as `co_bookers` the way the site sends them; the server accepts them and
+     * [RoomBooking.coBookers] reads them back with names (checked live on 2026-12-14). The server does not refuse
+     * the owner as a co-booker; the site does. Whether other co-bookers are notified is unknown. Find people with
      * [dev.alllexey.itmoapi.myitmo.personalities.PersonalitiesApi.searchPersonalities], as the site does.
      */
     public val coBookers: List<Long> = emptyList(),
