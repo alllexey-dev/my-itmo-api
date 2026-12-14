@@ -11,8 +11,9 @@ import io.ktor.http.contentType
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.builtins.ListSerializer
 
-/** Typed MyITMO requests operations (legacy `/api/requests/`). Read-only: submitting, cancelling,
- * uploading and the v2 forms are not part of this area.
+/** Typed MyITMO requests operations (legacy `/api/requests/`): the catalog and forms, submitting and
+ * cancelling a request, the user's requests and their PDFs. Uploading files, `file` and `multiple_field`
+ * values and the v2 forms are not part of this area.
  */
 public interface RequestsApi {
     /** GET /api/requests/my; Summaries of requests belonging to the current user. */
@@ -55,11 +56,35 @@ public interface RequestsApi {
     public suspend fun getMyRequest(requestId: Long): RequestDetails
 
     /** GET /api/requests/my/{requestId}/download; The PDF of the submitted application, as raw bytes.
-     * An empty body is [MyItmoException.Empty]. The office's [RequestDetails.printFiles] are not downloaded
-     * here: their endpoint is not known.
+     * An empty body is [MyItmoException.Empty]. A print file of [RequestDetails.printFiles] is downloaded here
+     * too, with [RequestPrintFile.downloadId]: its path is the request id.
      */
     @Throws(MyItmoException::class, CancellationException::class)
     public suspend fun downloadMyRequest(requestId: Long): ByteArray
+
+    /** POST /api/requests/send; Files a request from the template [templateId]. It creates real work for a
+     * university office; only [cancelMyRequest] undoes it, and only until the office handles it.
+     *
+     * [values] are the fields visible now (from [RequestField.shownInitially] and [updateRequestForm]); hidden
+     * fields must not be sent. Build them with the [RequestFormValue] companion functions. `file` and
+     * `multiple_field` values are not supported: their format was never studied, and a template that requires
+     * them cannot be filed with this library. The library does not check [RequestTemplate.userCanApplyNow] or
+     * required fields; the server does.
+     *
+     * Validation errors are [RequestSubmitResult.Invalid], read from `result.error_list` whether the server
+     * sends them with HTTP 200 or an HTTP 4xx error envelope (the status of that answer is not recorded).
+     * Other failures throw. After a [MyItmoException.Network] or a 5xx the request may or may not have been
+     * filed: check [getMyRequests] before filing again.
+     */
+    @Throws(MyItmoException::class, CancellationException::class)
+    public suspend fun submitRequest(templateId: Long, values: List<RequestFormValue>): RequestSubmitResult
+
+    /** DELETE /api/requests/my/{requestId}; Cancels (withdraws) a submitted request. Irreversible: a new request
+     * has to be filed instead. The server allows it while [RequestDetails.requestStatusTag] is neither
+     * `processed` nor `rejected`; the library does not check this, a refusal throws [MyItmoException].
+     */
+    @Throws(MyItmoException::class, CancellationException::class)
+    public suspend fun cancelMyRequest(requestId: Long)
 }
 
 internal class RequestsApiImpl(private val transport: ItmoTransport) : RequestsApi {
@@ -109,4 +134,22 @@ internal class RequestsApiImpl(private val transport: ItmoTransport) : RequestsA
 
     override suspend fun downloadMyRequest(requestId: Long): ByteArray =
         transport.bytes(HttpMethod.Get, "api/requests/my/$requestId/download")
+
+    override suspend fun submitRequest(templateId: Long, values: List<RequestFormValue>): RequestSubmitResult {
+        val body = RequestSendBody(templateId, values.map { RequestSendWireValue(it.fieldId.toString(), it.fieldType, it.value) })
+        val answer = transport.resultEvenOnError(
+            RequestSendResult.serializer(), HttpMethod.Post, "api/requests/send",
+            carried = { it.errorList.isNotEmpty() },
+        ) {
+            contentType(ContentType.Application.Json)
+            setBody(ItmoApiJson.encodeToString(RequestSendBody.serializer(), body))
+        } ?: throw MyItmoException.Empty()
+        // error_list wins over reqId, as in the reference client itmo-mcp; both at once were never seen.
+        if (answer.errorList.isNotEmpty()) return RequestSubmitResult.Invalid(answer.errorList)
+        return RequestSubmitResult.Submitted(answer.reqId ?: throw MyItmoException.Empty())
+    }
+
+    override suspend fun cancelMyRequest(requestId: Long) {
+        transport.send(HttpMethod.Delete, "api/requests/my/$requestId")
+    }
 }

@@ -1,0 +1,9 @@
+{
+  "error_code": 100,
+  "error_message": "Synthetic failure",
+  "result": {
+    "error_list": [
+      {"field_id": 13, "error_text": "Synthetic error A"}
+    ]
+  }
+}

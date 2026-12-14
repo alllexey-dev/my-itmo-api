@@ -1474,8 +1474,10 @@ paths:
       summary: Submit a request (creates real work for a university office)
       description: |
         Value encoding by field type: dictionary - option id (comma-joined for multiple choice);
-        date - DD.MM.YYYY; date_time - DD.MM.YYYY HH:mm; other - plain string.
-        Validation errors come back as `result.error_list`.
+        date - DD.MM.YYYY; date_time - DD.MM.YYYY HH:mm; other - plain string. Values of hidden fields
+        are not sent. The value format of `file` and `multiple_field` fields was never studied.
+        Validation errors come back as `result.error_list`; the HTTP status of that answer was never
+        recorded, so clients read the envelope from a 4xx error response too.
       requestBody:
         required: true
         content:
@@ -2408,6 +2410,7 @@ components:
           type: [string, "null"]
         status:
           type: integer
+          description: No dictionary; 1 ("Обработана") was seen live with request_status_tag processed, other values unknown
         status_name:
           type: string
         template_id:
@@ -2869,7 +2872,7 @@ components:
           type: [string, "null"]
         request_status_tag:
           type: [string, "null"]
-          description: processed, rejected or other
+          description: processed, rejected or other; status 1 of the list was seen live with processed
         request_create_date:
           type: [string, "null"]
         entered_fields:
@@ -2885,6 +2888,7 @@ components:
                 type: string
               data:
                 type: [string, "null"]
+                description: Entered value as display text; absent for a `file` field (seen live 2026-12-14)
         print_files:
           type: [array, "null"]
           items:
@@ -2894,3 +2898,6 @@ components:
                 type: string
               print_file_path:
                 type: string
+                description: |
+                  Equal to the request id in every request checked live (2026-12-14); the file is
+                  `GET /api/requests/my/{print_file_path}/download` (application/pdf)

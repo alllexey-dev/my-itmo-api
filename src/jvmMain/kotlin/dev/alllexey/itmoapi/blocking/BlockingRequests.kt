@@ -43,4 +43,13 @@ public class BlockingRequests internal constructor(private val api: RequestsApi)
     /** Blocking [RequestsApi.downloadMyRequest]. */
     @Throws(MyItmoException::class)
     public fun downloadMyRequest(requestId: Long): ByteArray = runBlocking { api.downloadMyRequest(requestId) }
+
+    /** Blocking [RequestsApi.submitRequest]. */
+    @Throws(MyItmoException::class)
+    public fun submitRequest(templateId: Long, values: List<RequestFormValue>): RequestSubmitResult =
+        runBlocking { api.submitRequest(templateId, values) }
+
+    /** Blocking [RequestsApi.cancelMyRequest]. */
+    @Throws(MyItmoException::class)
+    public fun cancelMyRequest(requestId: Long): Unit = runBlocking { api.cancelMyRequest(requestId) }
 }

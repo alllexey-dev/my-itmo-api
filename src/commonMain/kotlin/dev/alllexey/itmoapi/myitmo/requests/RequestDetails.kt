@@ -4,7 +4,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** A submitted request of the current user from `GET /api/requests/my/{requestId}`.
- * Status texts are not mapped to [RequestSummary.status] numbers: there is no status dictionary.
+ * Status texts are not mapped to [RequestSummary.status] numbers: there is no status dictionary. The one pair
+ * seen live is status 1 ("Обработана") in the list with the tag `processed` here.
  * Non-null defaults are client fallbacks, not evidence of wire optionality.
  */
 @Serializable
@@ -32,7 +33,7 @@ public data class RequestDetails(
     /** Values entered in the form when the request was submitted. */
     @SerialName("entered_fields")
     public val enteredFields: List<RequestEnteredField> = emptyList(),
-    /** Files the office prepared for printing. How to download them is not known; see `spec/services/requests.md`. */
+    /** Files prepared for printing; download one with [RequestsApi.downloadMyRequest] and [RequestPrintFile.downloadId]. */
     @SerialName("print_files")
     public val printFiles: List<RequestPrintFile> = emptyList(),
 )
@@ -47,20 +48,28 @@ public data class RequestEnteredField(
     public val name: String = "",
     /** Field kind as the server sends it, see [RequestFieldKind]. */
     public val type: String = "",
-    /** Entered value as display text; empty when absent or null. For a `file` field it identifies the uploaded file. */
+    /** Entered value as display text; empty when absent or null. A `file` field was seen live without the `data` key. */
     public val data: String = "",
 ) {
     /** [type] as a known kind, or [RequestFieldKind.UNKNOWN]. */
     public val kind: RequestFieldKind get() = RequestFieldKind.fromWire(type)
 }
 
-/** A file the office attached to a request for printing. */
+/** A file of a request prepared for printing. Every one seen live pointed to the application PDF of its request. */
 @Serializable
 public data class RequestPrintFile(
     /** Display file name. */
     @SerialName("print_file_name")
     public val printFileName: String = "",
-    /** Server path of the file. The site does not use it as a link and no download endpoint is known. */
+    /** Server path of the file. Every one seen live was the id of the request itself: the file is
+     * `GET /api/requests/my/{print_file_path}/download`, see [downloadId]. A number on the wire is kept as its text.
+     */
     @SerialName("print_file_path")
+    @Serializable(with = WireScalarTextSerializer::class)
     public val printFilePath: String = "",
-)
+) {
+    /** The id to pass to [RequestsApi.downloadMyRequest] to get this file; null when [printFilePath] is not
+     * a number (never seen).
+     */
+    public val downloadId: Long? get() = printFilePath.toLongOrNull()
+}
