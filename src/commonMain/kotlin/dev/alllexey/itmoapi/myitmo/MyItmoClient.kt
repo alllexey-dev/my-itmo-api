@@ -6,6 +6,8 @@ import dev.alllexey.itmoapi.itmoid.ItmoIdClient
 import dev.alllexey.itmoapi.itmoid.TokenManager
 import dev.alllexey.itmoapi.itmoid.TokenRefreshGuard
 import dev.alllexey.itmoapi.itmoid.TokenStorage
+import dev.alllexey.itmoapi.myitmo.booking.BookingApi
+import dev.alllexey.itmoapi.myitmo.booking.BookingApiImpl
 import dev.alllexey.itmoapi.myitmo.dormitory.DormitoryApi
 import dev.alllexey.itmoapi.myitmo.dormitory.DormitoryApiImpl
 import dev.alllexey.itmoapi.myitmo.election.ElectionApi
@@ -94,6 +96,9 @@ public class MyItmoClient(
 
     /** Lazily constructs the requests area without initializing unused areas. */
     public val requests: RequestsApi by lazy { RequestsApiImpl(transport.value) }
+
+    /** Lazily constructs the room booking area without initializing unused areas. */
+    public val booking: BookingApi by lazy { BookingApiImpl(transport.value) }
 
     /** Lazily constructs the system area without initializing unused areas. */
     public val system: SystemApi by lazy { SystemApiImpl(transport.value) }

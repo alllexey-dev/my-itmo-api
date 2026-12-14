@@ -1,0 +1,68 @@
+{
+  "error_code": null,
+  "error_message": null,
+  "result": [
+    {
+      "room_id": 9301,
+      "room_name": "Синтетический коворкинг",
+      "category": {
+        "category_id": 9201,
+        "category_name": "Синтетический корпус",
+        "min_days": 0,
+        "max_days": 14
+      },
+      "group": {
+        "group_id": 9101,
+        "group_name": "Синтетические коворкинги",
+        "can_book_unconfirmed": true
+      },
+      "room_number": "0001",
+      "building_id": 9401,
+      "address": "Тестовая ул., 1",
+      "area": "42",
+      "floor": "3",
+      "min_cap": 1,
+      "max_cap": 8,
+      "min_booking_days": 0,
+      "max_booking_days": null,
+      "equipment": [
+        {
+          "equipment_id": 9501,
+          "equipment_name": "Синтетический проектор",
+          "count": 1
+        }
+      ],
+      "photo_link": "https://example.invalid/room.jpg",
+      "photo_link_extension": "jpg",
+      "photo_link_small": "https://example.invalid/room-small.jpg",
+      "photo_link_small_extension": "jpg"
+    },
+    {
+      "room_id": 9302,
+      "room_name": "Синтетическое рабочее место 01",
+      "category": {
+        "category_id": 9201,
+        "category_name": "Синтетический корпус",
+        "min_days": null,
+        "max_days": null
+      },
+      "group": {
+        "group_id": 9101,
+        "group_name": "Синтетические коворкинги",
+        "can_book_unconfirmed": true
+      },
+      "room_number": "0002",
+      "building_id": null,
+      "address": "Тестовая ул., 1",
+      "area": "без площади",
+      "floor": "3",
+      "min_cap": null,
+      "max_cap": null,
+      "min_booking_days": null,
+      "max_booking_days": null,
+      "equipment": null,
+      "photo_link": null,
+      "photo_link_small": null
+    }
+  ]
+}

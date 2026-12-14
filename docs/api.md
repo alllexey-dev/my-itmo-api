@@ -126,6 +126,35 @@
 |---|---|---|
 | `requests.getMyRequests()` | `List<RequestSummary>`: заявки пользователя | `GET /api/requests/my` |
 
+## Бронирование помещений: `itmo.booking`
+
+Порядок чтения: группы -> категории (горизонт брони) -> помещения категории -> занятость на дату. Библиотека не
+проверяет правила брони, это делает приложение:
+
+- время с 08:00 до 23:00 по Москве, не меньше 30 минут, не в прошлом;
+- дата в горизонте категории: от `minDays` до `maxDays` дней от сегодня;
+- без пересечения с бронями в статусах 1, 2, 5, 6, 8 (их считает занятыми сайт; приложение my.itmo - 1, 2, 6, 8);
+- число участников от `minCapacity` до `maxCapacity` помещения;
+- телефон строго в формате `+7 (XXX) XXX-XX-XX`;
+- отменить может только владелец (`ownerIsu`), в статусах 1, 2, 4, 5, 6 и до начала.
+
+`getRoomsInCategory` иногда отвечает HTTP 500 (`MyItmoException.Http`), повтор обычно проходит. Повторять можно
+только чтение: создание и отмена могли выполниться. Изменение брони (PATCH), соорганизаторы и оборудование не
+поддерживаются.
+
+| Метод | Возвращает | Запрос |
+|---|---|---|
+| `booking.getRoomGroups()` | `List<BookingRoomGroup>`: группы помещений (коворкинги, аудитории, залы) | `GET /api/booking/dictionary/rooms/groups` |
+| `booking.getRoomCategories(groupId)` | `List<BookingRoomCategory>`: категории группы (обычно корпуса) с горизонтом брони `minDays`, `maxDays` | `GET /api/booking/dictionary/rooms/categories` |
+| `booking.getRoomsInCategory(categoryId)` | `List<BookingRoom>`: помещения с вместимостью, этажом, оборудованием и фото | `GET /api/booking/rooms/roomsInCategory` |
+| `booking.getRoomBookings(categoryId, date, statuses)` | `List<RoomOccupancy>`: брони каждого помещения на дату в статусах `statuses`. Содержит ФИО и номера ИСУ чужих людей: оставляйте только занятое время | `GET /api/booking/rooms/roomBookings` |
+| `booking.searchRooms(search)` | `List<BookingRoom>`: помещения по названию или номеру, с группой и категорией | `GET /api/booking/rooms/byName` |
+| `booking.getUserStatus()` | `BookingUserStatus?`: телефон для предзаполнения формы; `null`, если сервер ответил без данных | `GET /api/booking/users/status` |
+| `booking.getMyBookings()` | `MyRoomBookings`: брони пользователя и те, где он соорганизатор | `GET /api/booking/bookings/my` |
+| `booking.getBookingStatuses()` | `List<BookingStatus>`: справочник статусов брони | `GET /api/booking/bookings/statuses` |
+| `booking.createBooking(booking)` | `CreatedRoomBooking`: что отправлено. Сервер не возвращает id брони: найдите её через `findIn(getMyBookings().bookings)` | `POST /api/booking/bookings/` |
+| `booking.cancelBooking(bookingId)` | Ничего. Бронь получает статус 7 (отменена) | `DELETE /api/booking/bookings/{id}` |
+
 ## Портал: `itmo.system`
 
 | Метод | Возвращает | Запрос |

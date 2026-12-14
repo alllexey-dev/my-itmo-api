@@ -30,6 +30,7 @@ public class BlockingMyItmo private constructor(public val itmo: MyItmo) : AutoC
     public val finances: BlockingFinances = BlockingFinances(itmo.finances)
     public val dormitory: BlockingDormitory = BlockingDormitory(itmo.dormitory)
     public val requests: BlockingRequests = BlockingRequests(itmo.requests)
+    public val booking: BlockingBooking = BlockingBooking(itmo.booking)
     public val system: BlockingSystem = BlockingSystem(itmo.system)
 
     /** Blocking view of [MyItmo.bars]; the BARS client is created on first use. */

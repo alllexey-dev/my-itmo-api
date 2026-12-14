@@ -97,7 +97,26 @@ GET `https://dev.my.itmo.su/api/booking/users/event/mostPopular?counts=2` (ст�
 
 ## Реализации
 
-В my-itmo-api сервиса нет.
+**my-itmo-api** (Kotlin Multiplatform, [библиотека этого репозитория](../../README.md)):
+
+| Метод | Ручка |
+|---|---|
+| `itmo.booking.getRoomGroups` | `GET /api/booking/dictionary/rooms/groups` |
+| `itmo.booking.getRoomCategories` | `GET /api/booking/dictionary/rooms/categories` |
+| `itmo.booking.getRoomsInCategory` | `GET /api/booking/rooms/roomsInCategory` |
+| `itmo.booking.getRoomBookings` | `GET /api/booking/rooms/roomBookings` (статусы передаёт вызывающий) |
+| `itmo.booking.searchRooms` | `GET /api/booking/rooms/byName` |
+| `itmo.booking.getUserStatus` | `GET /api/booking/users/status` |
+| `itmo.booking.getMyBookings` | `GET /api/booking/bookings/my` (без `dateStart`) |
+| `itmo.booking.getBookingStatuses` | `GET /api/booking/bookings/statuses` |
+| `itmo.booking.createBooking` | `POST /api/booking/bookings/` |
+| `itmo.booking.cancelBooking` | `DELETE /api/booking/bookings/{id}` |
+
+Правила клиента (время, длительность, горизонт, пересечения, вместимость, формат телефона, кто может отменить)
+библиотека не проверяет: это задача приложения. Соорганизаторы, оборудование, техподдержка, PATCH и
+`users/event/mostPopular` не поддерживаются. Чужие ФИО и ISU из `roomBookings` библиотека возвращает как есть,
+предупреждение - в KDoc.
+
 
 **itmo-mcp** (TypeScript, [MCP-сервер](https://github.com/alllexey-dev/itmo-mcp)):
 

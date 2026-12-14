@@ -1,0 +1,18 @@
+{
+  "error_code": null,
+  "error_message": null,
+  "result": [
+    {
+      "category_id": 9201,
+      "category_name": "Синтетический корпус",
+      "min_days": 0,
+      "max_days": 14
+    },
+    {
+      "category_id": 9202,
+      "category_name": "Синтетический зал",
+      "min_days": 3,
+      "max_days": null
+    }
+  ]
+}

@@ -11,6 +11,13 @@ import dev.alllexey.itmoapi.core.IdValuePair
 import dev.alllexey.itmoapi.core.ItmoApiJson
 import dev.alllexey.itmoapi.core.ResultResponse
 import dev.alllexey.itmoapi.core.SimpleResponse
+import dev.alllexey.itmoapi.myitmo.booking.BookingRoom
+import dev.alllexey.itmoapi.myitmo.booking.BookingRoomCategory
+import dev.alllexey.itmoapi.myitmo.booking.BookingRoomGroup
+import dev.alllexey.itmoapi.myitmo.booking.BookingStatus
+import dev.alllexey.itmoapi.myitmo.booking.BookingUserStatus
+import dev.alllexey.itmoapi.myitmo.booking.MyRoomBookings
+import dev.alllexey.itmoapi.myitmo.booking.RoomOccupancy
 import dev.alllexey.itmoapi.myitmo.dormitory.DormitoryContract
 import dev.alllexey.itmoapi.myitmo.dormitory.DormitoryContractPeriod
 import dev.alllexey.itmoapi.myitmo.dormitory.DormitoryDocument
@@ -71,6 +78,19 @@ class FixtureDecodeTest {
         for (name in listOf("disciplines", "empty-disciplines")) put("bars/$name.json", ListSerializer(Discipline.serializer()))
         for (name in listOf("groups", "empty-groups")) put("bars/$name.json", ListSerializer(GroupOrFlow.serializer()))
         for (name in listOf("journal", "empty-journal")) put("bars/$name.json", StudentJournal.serializer())
+
+        put("booking/groups.json", ResultResponse.serializer(ListSerializer(BookingRoomGroup.serializer())))
+        put("booking/categories.json", ResultResponse.serializer(ListSerializer(BookingRoomCategory.serializer())))
+        for (name in listOf("rooms", "search", "empty")) {
+            put("booking/$name.json", ResultResponse.serializer(ListSerializer(BookingRoom.serializer())))
+        }
+        put("booking/room-bookings.json", ResultResponse.serializer(ListSerializer(RoomOccupancy.serializer())))
+        for (name in listOf("user-status", "user-status-empty", "user-status-no-phone")) {
+            put("booking/$name.json", ResultResponse.serializer(BookingUserStatus.serializer()))
+        }
+        for (name in listOf("my", "my-empty")) put("booking/$name.json", ResultResponse.serializer(MyRoomBookings.serializer()))
+        put("booking/statuses.json", ResultResponse.serializer(ListSerializer(BookingStatus.serializer())))
+        for (name in listOf("create", "cancel", "error")) put("booking/$name.json", untyped)
 
         for (name in listOf("status", "status-queue", "status-empty", "error")) {
             put("dormitory/$name.json", ResultResponse.serializer(DormitoryStatus.serializer()))

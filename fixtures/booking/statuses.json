@@ -1,0 +1,38 @@
+{
+  "error_code": null,
+  "error_message": null,
+  "result": [
+    {
+      "status_id": 1,
+      "status_name": "Согласована"
+    },
+    {
+      "status_id": 2,
+      "status_name": "Отправлена"
+    },
+    {
+      "status_id": 3,
+      "status_name": "Отклонена"
+    },
+    {
+      "status_id": 4,
+      "status_name": "Проект"
+    },
+    {
+      "status_id": 5,
+      "status_name": "На редактировании"
+    },
+    {
+      "status_id": 6,
+      "status_name": "На рассмотрении"
+    },
+    {
+      "status_id": 7,
+      "status_name": "Отменена"
+    },
+    {
+      "status_id": 8,
+      "status_name": "Выполнена"
+    }
+  ]
+}
