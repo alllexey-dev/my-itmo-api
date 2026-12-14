@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 2.6.0 - 2026-12-15
+
+Room booking and the write side of requests.
 
 - Add `itmo.booking` (`BookingApi`, `BlockingBooking`): room groups and categories
   with the booking horizon, rooms of a category, their bookings on a date, room
