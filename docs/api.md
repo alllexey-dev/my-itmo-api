@@ -122,7 +122,7 @@
 
 ## Заявки: `itmo.requests`
 
-Только чтение: подача, отзыв, загрузка файлов и формы v2 намеренно не реализованы.
+Загрузка файлов, значения полей `file` и `multiple_field` и формы v2 не реализованы.
 
 | Метод | Возвращает | Запрос |
 |---|---|---|
@@ -133,10 +133,21 @@
 | `requests.getRequestTemplate(templateId)` | `RequestTemplate`: поля формы и можно ли подать сейчас (`userCanApplyNow`, причина отказа) | `GET /api/requests/{templateId}` |
 | `requests.getRequestDictionary(dictionaryId, fieldId = null, query = null, dependsOn = null)` | `List<RequestOption>`: варианты поля-справочника; `dependsOn` - значение поля, от которого он зависит | `GET /api/requests/dict/{dictionaryId}` |
 | `requests.updateRequestForm(changedFieldId, currentValues)` | `RequestFormUpdate`: id полей, которые стали видимыми или скрытыми. Ничего не сохраняет. В `currentValues` нужны все поля формы, иначе HTTP 400 | `POST /api/requests/form_update` |
+| `requests.submitRequest(templateId, values)` | `RequestSubmitResult`: `Submitted(requestId)` или `Invalid(errors)` - ошибки проверки полей. Создаёт настоящую заявку | `POST /api/requests/send` |
+| `requests.cancelMyRequest(requestId)` | Ничего. Отзывает заявку, пока она не `processed` и не `rejected`; необратимо | `DELETE /api/requests/my/{requestId}` |
 
 Тип поля - `RequestField.kind`; неизвестный сервер тип даёт `RequestFieldKind.UNKNOWN`, а исходная строка остаётся
-в `fieldType`. Числовой `status` из списка не сопоставлен с `requestStatusTag` деталей: справочника статусов нет.
-Как скачать файлы для печати (`RequestDetails.printFiles`), не известно, поэтому метода для них нет.
+в `fieldType`. Числовой `status` из списка не сопоставлен с `requestStatusTag` деталей: справочника статусов нет,
+вживую видели только `status` 1 ("Обработана") с тегом `processed`.
+
+Значения полей для `updateRequestForm` и `submitRequest` собирают функции `RequestFormValue`: `text`, `date`
+(`DD.MM.YYYY`), `dateTime` (`DD.MM.YYYY HH:mm`), `option` и `options` (id вариантов через запятую), `initial`
+(начальное значение формы) и `empty`. В `submitRequest` передают только видимые сейчас поля. Ошибки проверки
+(HTTP 400 с кодом 112) приходят в `Invalid`: id поля и текст причины; остальные ошибки - `MyItmoException`.
+После сетевой ошибки или 5xx заявка могла создаться: проверьте `getMyRequests()` перед повторной подачей.
+
+Файл для печати (`RequestDetails.printFiles`) скачивается тем же `downloadMyRequest`: его путь
+`print_file_path` - id самой заявки, `RequestPrintFile.downloadId` отдаёт его числом.
 
 ## Бронирование помещений: `itmo.booking`
 

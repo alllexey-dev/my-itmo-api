@@ -44,10 +44,10 @@
 | POST | `/api/requests/send` | Подать заявку; проверено 2026-10-05 на шаблоне справки 2706 и откатано отменой | проверено |
 | GET | `/api/requests/my` | Свои заявки: `id`, `name`, `notice`, `status`, `status_name`, `template_id`, `created_at`, `updated_at` | проверено |
 | GET | `/api/requests/my/{requestId}` | Детали заявки: введённые поля, статус, файлы для печати | проверено |
-| GET | `/api/requests/my/{requestId}/download` | PDF поданного заявления | проверено |
+| GET | `/api/requests/my/{requestId}/download` | PDF поданного заявления; им же скачиваются файлы для печати (`print_file_path` - id заявки) | проверено |
 | DELETE | `/api/requests/my/{requestId}` | Отозвать заявку, если она не обработана и не отклонена; необратимо; проверено 2026-10-05 | проверено |
-| GET | `/api/requests/file/{fileId}` | Файл-приложение шаблона (`template_files[].file_id`), ссылка в форме | сайт |
-| GET | `/api/requests/files/my/{data}` | Файл, загруженный в поле поданной заявки (`entered_fields[].data`) | сайт |
+| GET | `/api/requests/file/{fileId}` | Файл-приложение шаблона (`template_files[].file_id`), ссылка в форме; на чужой id - HTTP 200 с пустым телом | сайт |
+| GET | `/api/requests/files/my/{data}` | Файл, загруженный в поле поданной заявки (`entered_fields[].data`); на чужой id - HTTP 200 с пустым телом | сайт |
 
 Приложение: те же пути на `https://applications.itmo.pro/api/v1/requests/...` (`all`, `{id}`, `dict/{id}`,
 `form_update`, `upload`, `send`, `my`, `my/{id}` GET и DELETE, `my/{id}/download`, `file/{templateId}`,
@@ -106,8 +106,13 @@
 - Кодирование `value`: справочник - id варианта (через запятую при множественном выборе), `date` - `DD.MM.YYYY`,
   `date_time` - `DD.MM.YYYY HH:mm`, остальное - строка.
 - Значения скрытых полей не отправлять.
-- Ошибки валидации приходят как `result.error_list[{field_id, error_text}]` (HTTP-код при этом не зафиксирован,
-  itmo-mcp читает конверт и из ошибочного ответа); успех - `result.reqId`.
+- Ошибки валидации: HTTP 400, `error_code` 112, `error_message` "Ошибка валидации заявки", в `result` -
+  `error_list[{id, error_info: {text, obj_list}}]` и `error: null`. `id` - числовой id поля, `text` - причина
+  ("Заполните поле"), `obj_list` и `error` видели только null. Проверено 2026-12-14 на шаблоне 2706 с пустыми
+  обязательными справочниками: заявка не создалась, тело запроса (только видимые поля, `field_id` строкой)
+  сервер разобрал. Прежнее описание `error_list[{field_id, error_text}]` было неверным.
+- Успех - `result.reqId`.
+- Формат значений полей `file` и `multiple_field` не исследован.
 - `reqId` используется в записи в электронную очередь для очередей с шаблоном ([queues.md](queues.md)) и в смене
   категории общежития ([dormitory.md](dormitory.md), шаблон 5587).
 
@@ -117,6 +122,9 @@
 |---|---|
 | Список `my` | `status` (число) и `status_name` (текст), `notice` - комментарий подразделения |
 | Детали `my/{id}` | `request_status`, `request_state`, `request_status_tag`: `processed`, `rejected` или другое; `entered_fields[] {field_id, name, type, data}`, `print_files[] {print_file_name, print_file_path}` |
+| Известное соответствие | `status` 1, `status_name` "Обработана" в списке - `request_status_tag` `processed` в деталях (живая проверка 2026-12-14, 11 заявок 6 шаблонов, у всех так); другие значения не известны |
+| Поле `file` в деталях | Ключа `data` нет совсем, только `field_id`, `name`, `type` (живая проверка 2026-12-14) |
+| Файлы для печати | `print_file_path` равен id самой заявки (во всех 11 заявках живой проверки 2026-12-14); файл - `GET my/{print_file_path}/download`, ответ `application/pdf` |
 | Отмена | Разрешена, пока `request_status_tag` не `processed` и не `rejected` |
 | v2 | Финальные `status`: `PROCESSED`, `REJECTED` |
 
@@ -142,9 +150,12 @@
 | `itmo.requests.getRequestTemplate` | `GET /api/requests/{templateId}` |
 | `itmo.requests.getRequestDictionary` | `GET /api/requests/dict/{dictionaryId}?field&q&dep` |
 | `itmo.requests.updateRequestForm` | `POST /api/requests/form_update` |
+| `itmo.requests.submitRequest` | `POST /api/requests/send`; ошибки валидации (HTTP 400, код 112) - `RequestSubmitResult.Invalid` |
+| `itmo.requests.cancelMyRequest` | `DELETE /api/requests/my/{requestId}` |
 
-Библиотека только читает: `send`, `DELETE my/{id}`, `upload` и v2 не реализованы. Файлы для печати
-(`print_files`) не скачиваются: ручка для них не известна (см. риски).
+Библиотека читает, подаёт и отзывает заявки. Не реализованы: `upload`, значения полей `file` и `multiple_field`,
+`file/{id}`, `files/my/{data}` и v2. Файлы для печати скачиваются через `downloadMyRequest` по
+`RequestPrintFile.downloadId` (`print_file_path` - id заявки).
 
 **itmo-mcp** (TypeScript, [MCP-сервер](https://github.com/alllexey-dev/itmo-mcp)):
 
@@ -173,8 +184,12 @@
   только на безобидном шаблоне с немедленной отменой и согласием владельца.
 - Поведение `send` для полей `file` и `multiple_field` (формат значения, `multiple_field_data`,
   `multiple_field_max_block`) не исследовано.
-- Значения `status` в списке `my` не сопоставлены с `request_status_tag`; справочник статусов не найден.
-- `print_files[].print_file_path` не используется сайтом как ссылка; как скачать эти файлы, не выяснено.
+- Значения `status` в списке `my` не сопоставлены с `request_status_tag`; справочник статусов не найден. Известна
+  только пара `status` 1 - `processed`.
+- `print_files[].print_file_path` во всех проверенных заявках равен id заявки, файл скачивается через
+  `my/{id}/download`. Отличается ли путь у заявок с отдельным готовым документом, не проверено.
+- Тип `obj_list` и `error` в ответе валидации `send` не известен: видели только null.
+- `file/{id}` и `files/my/{id}` на чужой id отвечают HTTP 200 с пустым телом, а не ошибкой.
 - v2: формат `payloadJson` зависит от `schemaJson` конкретной формы; для `p100` подача живьём не проверялась.
   Форма `files/{variable}`: имя переменной берётся из деталей заявки, точный ключ поля (`variableName`) не
   проверен. Набор форм v2 будет расти; отзыва студентом нет.

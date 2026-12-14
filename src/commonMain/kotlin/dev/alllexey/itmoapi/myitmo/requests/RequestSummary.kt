@@ -18,7 +18,8 @@ public data class RequestSummary(
     /** Comment of the handling office, or another notice. */
     public val notice: String = "",
     /** Numeric status; values vary by request type and may expand. Not mapped to
-     * [RequestDetails.requestStatusTag]: there is no status dictionary.
+     * [RequestDetails.requestStatusTag]: there is no status dictionary. The one value seen live with its tag
+     * is 1, "Обработана", tag `processed`; other values are unknown.
      */
     public val status: Int = 0,
     /** Localized server status label intended for display. */

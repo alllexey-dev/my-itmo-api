@@ -1,0 +1,11 @@
+{
+  "error_code": 112,
+  "error_message": "Synthetic validation failure",
+  "result": {
+    "error_list": [
+      {"id": 11, "error_info": {"text": "Synthetic error A", "obj_list": null}},
+      {"id": 15, "error_info": {"text": "Synthetic error B", "obj_list": null}}
+    ],
+    "error": null
+  }
+}

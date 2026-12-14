@@ -41,6 +41,7 @@ import dev.alllexey.itmoapi.myitmo.requests.RequestCategory
 import dev.alllexey.itmoapi.myitmo.requests.RequestDetails
 import dev.alllexey.itmoapi.myitmo.requests.RequestFormUpdate
 import dev.alllexey.itmoapi.myitmo.requests.RequestOption
+import dev.alllexey.itmoapi.myitmo.requests.RequestSendResult
 import dev.alllexey.itmoapi.myitmo.requests.RequestSummary
 import dev.alllexey.itmoapi.myitmo.requests.RequestTemplate
 import dev.alllexey.itmoapi.myitmo.schedule.ExtendedTimeSlot
@@ -156,7 +157,13 @@ class FixtureDecodeTest {
         for (name in listOf("form-update", "form-update-null", "form-update-error")) {
             put("requests/$name.json", ResultResponse.serializer(RequestFormUpdate.serializer()))
         }
-        for (name in listOf("details", "details-in-progress")) put("requests/$name.json", ResultResponse.serializer(RequestDetails.serializer()))
+        for (name in listOf("details", "details-in-progress", "details-file-field")) {
+            put("requests/$name.json", ResultResponse.serializer(RequestDetails.serializer()))
+        }
+        for (name in listOf("send", "send-invalid")) {
+            put("requests/$name.json", ResultResponse.serializer(RequestSendResult.serializer()))
+        }
+        put("requests/cancel.json", untyped)
         for (name in listOf("personal", "teacher", "empty", "error")) {
             put("schedule/$name.json", DataResponse.serializer(ListSerializer(Schedule.serializer())))
         }

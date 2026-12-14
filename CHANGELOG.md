@@ -17,10 +17,29 @@
   library does not know is `UNKNOWN`, not a decode failure.
 - Requests: `requests.getMyRequest(requestId)` (entered fields, status texts,
   `requestStatusTag`, print files) and `requests.downloadMyRequest(requestId)`,
-  the application PDF as a `ByteArray`. Print files have no download: their
-  endpoint is not known.
+  the application PDF as a `ByteArray`.
 - `RequestSummary.templateId`: the template a request was filed from, null when
   the server omits it.
+- Requests: submit and cancel. `requests.submitRequest(templateId, values)`
+  returns `RequestSubmitResult.Submitted(requestId)` or `Invalid(errors)`, the
+  field errors of `result.error_list` that the server answers with HTTP 400 and
+  code 112 (field id and reason). `requests.cancelMyRequest(requestId)`
+  withdraws a request (irreversible). `file` and `multiple_field` values are not
+  supported.
+- `RequestFormValue.text`, `date`, `dateTime`, `option`, `options`, `initial`
+  and `empty` encode field values as the server expects (`DD.MM.YYYY`,
+  `DD.MM.YYYY HH:mm`, comma-joined option ids) for `updateRequestForm` and
+  `submitRequest`.
+- Print files download: `print_file_path` is the request id, so
+  `downloadMyRequest(printFile.downloadId)` gets the file. `RequestPrintFile`
+  also reads a numeric `print_file_path`.
+- A `file` field of `RequestDetails.enteredFields` without `data` decodes with
+  an empty `data` (covered by a test).
+- Specification: the validation answer of `send` (HTTP 400, code 112,
+  `error_list[{id, error_info: {text}}]`, checked live), the one known status
+  mapping (`status` 1 is `processed`), the print file download, `file` fields
+  without `data`, and the empty HTTP 200 answers of `file/{id}` and
+  `files/my/{id}` for an id that is not the user's.
 
 ## 2.5.2 - 2026-12-09
 
