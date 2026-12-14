@@ -58,14 +58,17 @@ class BookingApiTest {
         assertEquals(1, full.minCapacity)
         assertEquals(8, full.maxCapacity)
         assertEquals(0, full.minBookingDays)
-        assertNull(full.maxBookingDays)
+        assertEquals(7, full.maxBookingDays)
         assertEquals(listOf(BookingEquipment(9501, "Синтетический проектор", 1)), full.equipment)
         assertEquals("https://example.invalid/room.jpg", full.photoLink)
         assertEquals("https://example.invalid/room-small.jpg", full.photoLinkSmall)
-        assertEquals(BookingRoomCategory(9201, "Синтетический корпус", 0, 14), full.category)
+        // The category nested in a room carries no horizon; it is in getRoomCategories.
+        assertEquals(BookingRoomCategory(9201, "Синтетический корпус", null, null), full.category)
         assertEquals(BookingRoomGroup(9101, "Синтетические коворкинги", true), full.group)
 
         assertNull(partial.buildingId)
+        assertNull(partial.floor)
+        assertNull(partial.area)
         assertNull(partial.minCapacity)
         assertNull(partial.maxCapacity)
         assertEquals(emptyList(), partial.equipment)
@@ -134,7 +137,8 @@ class BookingApiTest {
         val status = mockExchange("/api/booking/users/status", fixture("booking/user-status.json")) {
             BookingApiImpl(it).getUserStatus()
         }
-        assertEquals("+7 (900) 000-00-00", status?.phoneNumber)
+        assertEquals("+79000000000", status?.phoneNumber)
+        assertEquals("+7 (900) 000-00-00", NewRoomBooking.formatPhone(status!!.phoneNumber!!))
         assertFalse("900" in status.toString())
         assertNull(mockExchange("/api/booking/users/status", fixture("booking/user-status-empty.json")) {
             BookingApiImpl(it).getUserStatus()
@@ -160,8 +164,9 @@ class BookingApiTest {
         assertEquals("Тестова Тестина Тестовна", booking.ownerFio)
         assertEquals("+7 (900) 000-00-00", booking.contactPhone)
         assertNull(booking.additionalInfo)
-        assertEquals(BookedRoom(9301, "Синтетический коворкинг", "0001", "Тестовая ул., 1", 0, null), booking.room)
+        assertEquals(BookedRoom(9301, "Синтетический коворкинг", "0001", "Тестовая ул., 1", null, null), booking.room)
         assertEquals(BookingStatus(2, "Отправлена"), booking.status)
+        assertEquals(BookingStatus(7, "Отменена"), mine.bookings.first().status)
         assertEquals(BookingRoomCategory(9201, "Синтетический корпус"), booking.category)
         assertEquals(9401, booking.buildingId)
         assertNull(booking.passwordForRoom)
@@ -184,12 +189,27 @@ class BookingApiTest {
         assertEquals("Отменена", statuses[6].statusName)
     }
 
+    private fun body(
+        name: String = "Синтетика",
+        comment: String = "",
+        participants: Int = 1,
+        start: String = "2026-09-02 08:00",
+        end: String = "2026-09-02 09:00",
+        roomId: Long = 9301,
+        coBookers: String = "[]",
+        equipment: String = "[]",
+        techSupport: Boolean = false,
+    ) = """[{"name":"$name","additional_info":"$comment","participants":$participants,""" +
+        """"contact_phone":"+7 (900) 000-00-00","event_id":null,"co_bookers":$coBookers,""" +
+        """"start_datetime":"$start","end_datetime":"$end","room_id":$roomId,""" +
+        """"equipment":$equipment,"tech_support":$techSupport}]"""
+
+    private val simple = NewRoomBooking(
+        9301, "Синтетика", 1, "+7 (900) 000-00-00", LocalDateTime(2026, 9, 2, 8, 0), LocalDateTime(2026, 9, 2, 9, 0),
+    )
+
     @Test
-    fun createPostsAnArrayWithOneBookingInMoscowMinutesAndFindsItInMyBookings() = runTest {
-        val body = """[{"name":"Синтетическая бронь","additional_info":"","participants":4,""" +
-            """"contact_phone":"+7 (900) 000-00-00","event_id":null,"co_bookers":[],""" +
-            """"start_datetime":"2026-09-02 12:00","end_datetime":"2026-09-02 13:00","room_id":9301,""" +
-            """"equipment":[],"tech_support":false}]"""
+    fun createPostsAnArrayWithOneBookingInMoscowMinutesAndReturnsTheNewId() = runTest {
         val booking = NewRoomBooking(
             roomId = 9301,
             name = "Синтетическая бронь",
@@ -199,49 +219,126 @@ class BookingApiTest {
             end = LocalDateTime(2026, 9, 2, 13, 0),
         )
         assertFalse("900" in booking.toString())
-        val created = mockExchange("/api/booking/bookings/", fixture("booking/create.json"), method = HttpMethod.Post, body = body) {
+        val expected = body("Синтетическая бронь", participants = 4, start = "2026-09-02 12:00", end = "2026-09-02 13:00")
+        val created = mockExchange("/api/booking/bookings/", fixture("booking/create.json"), method = HttpMethod.Post, body = expected) {
             BookingApiImpl(it).createBooking(booking)
         }
-        assertEquals(CreatedRoomBooking(9301, LocalDateTime(2026, 9, 2, 12, 0), LocalDateTime(2026, 9, 2, 13, 0)), created)
-
-        val mine = mockExchange("/api/booking/bookings/my", fixture("booking/my.json")) {
-            BookingApiImpl(it).getMyBookings()
-        }
-        // The fixture also has an earlier cancelled booking of the same slot: the newest one wins.
-        assertEquals(9701, created.findIn(mine.bookings)?.bookingId)
-        assertNull(created.copy(roomId = 9302).findIn(mine.bookings))
-        assertNull(created.copy(start = LocalDateTime(2026, 9, 2, 12, 30)).findIn(mine.bookings))
+        assertEquals(CreateBookingResult.Created(bookingId = 9702, statusId = 2), created)
     }
 
     @Test
-    fun createWithAComment() = runTest {
-        val body = """[{"name":"Синтетика","additional_info":"Синтетический комментарий","participants":1,""" +
-            """"contact_phone":"+7 (900) 000-00-00","event_id":null,"co_bookers":[],""" +
-            """"start_datetime":"2026-09-02 08:00","end_datetime":"2026-09-02 08:30","room_id":9302,""" +
-            """"equipment":[],"tech_support":false}]"""
-        mockExchange("/api/booking/bookings/", fixture("booking/create.json"), method = HttpMethod.Post, body = body) {
-            BookingApiImpl(it).createBooking(
-                NewRoomBooking(9302, "Синтетика", 1, "+7 (900) 000-00-00",
-                    LocalDateTime(2026, 9, 2, 8, 0), LocalDateTime(2026, 9, 2, 8, 30), "Синтетический комментарий"),
-            )
+    fun createWithACommentCoBookersEquipmentAndTechSupport() = runTest {
+        val expected = body(
+            comment = "Синтетический комментарий",
+            start = "2026-09-02 08:00",
+            end = "2026-09-02 08:30",
+            roomId = 9302,
+            coBookers = "[100003,100004]",
+            equipment = """[{"equipment_id":9501,"equipment_name":"Синтетический проектор","count":1}]""",
+            techSupport = true,
+        )
+        val booking = NewRoomBooking(
+            9302, "Синтетика", 1, "+7 (900) 000-00-00", LocalDateTime(2026, 9, 2, 8, 0), LocalDateTime(2026, 9, 2, 8, 30),
+            additionalInfo = "Синтетический комментарий",
+            coBookers = listOf(100003, 100004),
+            equipment = listOf(BookingEquipment(9501, "Синтетический проектор", 1)),
+            techSupport = true,
+        )
+        assertFalse("100003" in booking.toString(), "Co-bookers must stay out of toString")
+        mockExchange("/api/booking/bookings/", fixture("booking/create.json"), method = HttpMethod.Post, body = expected) {
+            BookingApiImpl(it).createBooking(booking)
         }
     }
 
     @Test
-    fun createRefusalIsAnApiError() = runTest {
-        val body = """[{"name":"Синтетика","additional_info":"","participants":1,""" +
-            """"contact_phone":"+7 (900) 000-00-00","event_id":null,"co_bookers":[],""" +
-            """"start_datetime":"2026-09-02 08:00","end_datetime":"2026-09-02 09:00","room_id":9301,""" +
-            """"equipment":[],"tech_support":false}]"""
+    fun createReadsTheStartDateRefusalsOnHttp500() = runTest {
+        for ((name, result) in listOf("too-late" to CreateBookingResult.TooLate, "too-early" to CreateBookingResult.TooEarly)) {
+            assertEquals(result, mockExchange(
+                "/api/booking/bookings/", fixture("booking/create-$name.json"), method = HttpMethod.Post, body = body(), status = 500,
+            ) { BookingApiImpl(it).createBooking(simple) })
+        }
+    }
+
+    @Test
+    fun createKeepsOtherServerErrorsAsHttpFailures() = runTest {
+        val cases = listOf(
+            fixture("booking/create-server-error.json") to 500,
+            "{}" to 500,
+            "not json" to 500,
+            // The known details only count on HTTP 500.
+            fixture("booking/create-too-late.json") to 502,
+        )
+        for ((response, status) in cases) {
+            val failure = assertFailsWith<MyItmoException.Http> {
+                mockExchange("/api/booking/bookings/", response, method = HttpMethod.Post, body = body(), status = status) {
+                    BookingApiImpl(it).createBooking(simple)
+                }
+            }
+            assertEquals(status, failure.status)
+            assertFalse("synthetic" in failure.toString() || "too late" in failure.toString())
+        }
+    }
+
+    @Test
+    fun createRefusalEnvelopeIsAnApiError() = runTest {
         val failure = assertFailsWith<MyItmoException.Api> {
-            mockExchange("/api/booking/bookings/", fixture("booking/error.json"), method = HttpMethod.Post, body = body, status = 400) {
-                BookingApiImpl(it).createBooking(
-                    NewRoomBooking(9301, "Синтетика", 1, "+7 (900) 000-00-00", LocalDateTime(2026, 9, 2, 8, 0), LocalDateTime(2026, 9, 2, 9, 0)),
-                )
+            mockExchange("/api/booking/bookings/", fixture("booking/error.json"), method = HttpMethod.Post, body = body(), status = 400) {
+                BookingApiImpl(it).createBooking(simple)
             }
         }
         assertEquals(400, failure.status)
         assertEquals(100, failure.errorCode)
+    }
+
+    @Test
+    fun createWithoutAnEntryIsEmpty() = runTest {
+        assertFailsWith<MyItmoException.Empty> {
+            mockExchange("/api/booking/bookings/", fixture("booking/empty.json"), method = HttpMethod.Post, body = body()) {
+                BookingApiImpl(it).createBooking(simple)
+            }
+        }
+    }
+
+    @Test
+    fun updatePatchesAnArrayWithTheBookingIdAndTheEventNameTwice() = runTest {
+        val expected = """[{"booking_id":9701,"room_id":9301,"start_datetime":"2026-09-02 08:00",""" +
+            """"end_datetime":"2026-09-02 09:00","event_name":"Синтетика","name":"Синтетика","participants":1,""" +
+            """"contact_phone":"+7 (900) 000-00-00","additional_info":"","co_bookers":[100003],"equipment":[],""" +
+            """"tech_support":false}]"""
+        val booking = simple.copy(coBookers = listOf(100003))
+        // The PATCH answer was never seen: any success envelope is accepted, whatever its result.
+        for (response in listOf(fixture("booking/cancel.json"), """{"error_code":null,"error_message":null,"result":{"x":1}}""")) {
+            mockExchange("/api/booking/bookings/", response, method = HttpMethod.Patch, body = expected) {
+                BookingApiImpl(it).updateBooking(9701, booking)
+            }
+        }
+        assertFailsWith<MyItmoException.Api> {
+            mockExchange("/api/booking/bookings/", fixture("booking/error.json"), method = HttpMethod.Patch, body = expected) {
+                BookingApiImpl(it).updateBooking(9701, booking)
+            }
+        }
+    }
+
+    @Test
+    fun popularEventNamesSendTheCount() = runTest {
+        val names = mockExchange("/api/booking/users/event/mostPopular", fixture("booking/popular-events.json"), mapOf("counts" to listOf("5"))) {
+            BookingApiImpl(it).getPopularEventNames(5)
+        }
+        assertEquals(listOf("Синтетическая встреча", "Синтетический семинар"), names)
+        assertTrue(mockExchange("/api/booking/users/event/mostPopular", fixture("booking/empty.json"), mapOf("counts" to listOf("2"))) {
+            BookingApiImpl(it).getPopularEventNames(2)
+        }.isEmpty())
+    }
+
+    @Test
+    fun formatPhoneMakesTheFormOfTheSite() {
+        val formatted = "+7 (900) 123-45-67"
+        for (phone in listOf("+79001234567", "89001234567", "9001234567", formatted, "+7 900 123 45 67")) {
+            assertEquals(formatted, NewRoomBooking.formatPhone(phone), phone)
+        }
+        for (phone in listOf("", "123", "+7900123456", "+790012345678", "+19001234567", "+7 900 123-45-6x")) {
+            assertNull(NewRoomBooking.formatPhone(phone), phone)
+        }
     }
 
     @Test

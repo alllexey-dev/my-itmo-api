@@ -18,7 +18,7 @@
           "room_name": "Синтетический коворкинг",
           "room_number": "0001",
           "address": "Тестовая ул., 1",
-          "min_booking_days": 0,
+          "min_booking_days": null,
           "max_booking_days": null
         },
         "equipment": [],
@@ -55,7 +55,7 @@
           "room_name": "Синтетический коворкинг",
           "room_number": "0001",
           "address": "Тестовая ул., 1",
-          "min_booking_days": 0,
+          "min_booking_days": null,
           "max_booking_days": null
         },
         "equipment": [],

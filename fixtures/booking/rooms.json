@@ -8,8 +8,8 @@
       "category": {
         "category_id": 9201,
         "category_name": "Синтетический корпус",
-        "min_days": 0,
-        "max_days": 14
+        "min_days": null,
+        "max_days": null
       },
       "group": {
         "group_id": 9101,
@@ -24,7 +24,7 @@
       "min_cap": 1,
       "max_cap": 8,
       "min_booking_days": 0,
-      "max_booking_days": null,
+      "max_booking_days": 7,
       "equipment": [
         {
           "equipment_id": 9501,
@@ -54,8 +54,8 @@
       "room_number": "0002",
       "building_id": null,
       "address": "Тестовая ул., 1",
-      "area": "без площади",
-      "floor": "3",
+      "area": null,
+      "floor": null,
       "min_cap": null,
       "max_cap": null,
       "min_booking_days": null,

@@ -31,11 +31,15 @@ public data class BookingRoomCategory(
     @SerialName("category_name")
     public val categoryName: String = "",
     /** Earliest bookable date in days from today (Moscow); null or absent when the category sets no bound.
-     * Absent in categories nested in [BookingApi.searchRooms] results.
+     * Absent in categories nested in [BookingApi.searchRooms] results, null in those nested in [BookingRoom].
      */
     @SerialName("min_days")
     public val minDays: Int? = null,
-    /** Latest bookable date in days from today (Moscow); null or absent when the category sets no bound. */
+    /** Length of the booking horizon in days, an exclusive bound: the bookable dates are today .. today +
+     * maxDays - 1 (Moscow). Checked live with 7: today + 6 was accepted, today + 7 refused
+     * ([CreateBookingResult.TooEarly]). Null for most categories, and in those nested in [BookingRoom]; what the
+     * server allows then is unknown.
+     */
     @SerialName("max_days")
     public val maxDays: Int? = null,
 )

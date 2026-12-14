@@ -16,6 +16,7 @@ import dev.alllexey.itmoapi.myitmo.booking.BookingRoomCategory
 import dev.alllexey.itmoapi.myitmo.booking.BookingRoomGroup
 import dev.alllexey.itmoapi.myitmo.booking.BookingStatus
 import dev.alllexey.itmoapi.myitmo.booking.BookingUserStatus
+import dev.alllexey.itmoapi.myitmo.booking.CreatedBookingWire
 import dev.alllexey.itmoapi.myitmo.booking.MyRoomBookings
 import dev.alllexey.itmoapi.myitmo.booking.RoomOccupancy
 import dev.alllexey.itmoapi.myitmo.dormitory.DormitoryContract
@@ -95,7 +96,13 @@ class FixtureDecodeTest {
         }
         for (name in listOf("my", "my-empty")) put("booking/$name.json", ResultResponse.serializer(MyRoomBookings.serializer()))
         put("booking/statuses.json", ResultResponse.serializer(ListSerializer(BookingStatus.serializer())))
-        for (name in listOf("create", "cancel", "error")) put("booking/$name.json", untyped)
+        put("booking/create.json", ResultResponse.serializer(ListSerializer(CreatedBookingWire.serializer())))
+        put("booking/popular-events.json", ResultResponse.serializer(ListSerializer(String.serializer())))
+        for (name in listOf("cancel", "error")) put("booking/$name.json", untyped)
+        // The HTTP 500 envelope has a string error_code, which ResultResponse does not model.
+        for (name in listOf("create-too-late", "create-too-early", "create-server-error")) {
+            put("booking/$name.json", JsonElement.serializer())
+        }
 
         for (name in listOf("status", "status-queue", "status-empty", "error")) {
             put("dormitory/$name.json", ResultResponse.serializer(DormitoryStatus.serializer()))
