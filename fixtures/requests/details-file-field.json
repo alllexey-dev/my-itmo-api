@@ -1,0 +1,17 @@
+{
+  "error_code": 0,
+  "error_message": null,
+  "result": {
+    "request_id": 7003,
+    "request_name": "Synthetic request with a file",
+    "request_state": "Synthetic state",
+    "request_status": "Synthetic status",
+    "request_status_tag": "processed",
+    "request_create_date": "07.01.2026 10:15",
+    "entered_fields": [
+      {"field_id": 13, "name": "Synthetic copies", "type": "number", "data": "2"},
+      {"field_id": 17, "name": "Synthetic attachment", "type": "file"}
+    ],
+    "print_files": [{"print_file_name": "synthetic-request.pdf", "print_file_path": "7003"}]
+  }
+}

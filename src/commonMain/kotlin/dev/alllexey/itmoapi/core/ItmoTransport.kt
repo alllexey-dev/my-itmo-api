@@ -59,6 +59,39 @@ internal class ItmoTransport(internal val client: HttpClient, private val baseUr
         configure: HttpRequestBuilder.() -> Unit = {},
     ): T? = execute(ResultResponse.serializer(payload), method, path, configure).result
 
+    /** Like [resultOrNull], but for a `result` the server may also send with an error. An answer with HTTP 2xx
+     * or 4xx other than 401 whose envelope `result` decodes as [payload] and passes [carried] is returned whatever
+     * its status and `error_code`, the way the sport refusal on HTTP 400 is read; any other answer maps to
+     * [MyItmoException]s exactly as in [resultOrNull].
+     */
+    suspend fun <T : Any> resultEvenOnError(
+        payload: KSerializer<T>,
+        method: HttpMethod,
+        path: String,
+        carried: (T) -> Boolean,
+        configure: HttpRequestBuilder.() -> Unit = {},
+    ): T? {
+        val (status, body) = exchange(method, path, configure) { it.bodyAsText() }
+        val tree = parseTree(body)
+        if (status in 200..299 || status in 400..499 && status != 401) {
+            val value = (tree as? JsonObject)?.get("result")?.let { decodeOrNull(payload, it) }
+            if (value != null && carried(value)) return value
+        }
+        throwOnFailure(status, tree)
+        if (tree == null) throw MyItmoException.Decode()
+        val envelope = decodeOrNull(ResultResponse.serializer(payload), tree) ?: throw MyItmoException.Decode()
+        return envelope.result
+    }
+
+    /** Null when [tree] does not decode as [deserializer]; parser causes are dropped, as in [MyItmoException.Decode]. */
+    private fun <T : Any> decodeOrNull(deserializer: DeserializationStrategy<T>, tree: JsonElement): T? = try {
+        ItmoApiJson.decodeFromJsonElement(deserializer, tree)
+    } catch (_: SerializationException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
     /** A write whose `result` has no stable shape: only the envelope's success matters. */
     suspend fun send(method: HttpMethod, path: String, configure: HttpRequestBuilder.() -> Unit = {}) {
         execute(ResultResponse.serializer(JsonElement.serializer().nullable), method, path, configure)

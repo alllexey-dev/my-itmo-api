@@ -8,6 +8,8 @@ import io.ktor.http.HttpMethod
 import kotlinx.coroutines.test.runTest
 import kotlin.test.*
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 
 class RequestsApiTest {
     @Test
@@ -251,5 +253,157 @@ class RequestsApiTest {
                 RequestsApiImpl(it).downloadMyRequest(7001)
             }
         }
+    }
+
+    @Test
+    fun detailsDecodeAFileFieldWithoutDataAndPrintFilesPointToTheRequest() = runTest {
+        val details = mockExchange("/api/requests/my/7003", fixture("requests/details-file-field.json")) {
+            RequestsApiImpl(it).getMyRequest(7003)
+        }
+        assertEquals(RequestEnteredField(17, "Synthetic attachment", "file", ""), details.enteredFields[1])
+        assertEquals(RequestFieldKind.FILE, details.enteredFields[1].kind)
+        assertEquals(listOf(RequestPrintFile("synthetic-request.pdf", "7003")), details.printFiles)
+        assertEquals(7003L, details.printFiles.single().downloadId)
+    }
+
+    @Test
+    fun printFilePathMayBeANumberAndANonNumericPathHasNoDownloadId() {
+        val numeric = ItmoApiJson.decodeFromString(RequestPrintFile.serializer(),
+            """{"print_file_name":"synthetic.pdf","print_file_path":7004}""")
+        assertEquals(RequestPrintFile("synthetic.pdf", "7004"), numeric)
+        assertEquals(7004L, numeric.downloadId)
+        assertNull(RequestPrintFile("synthetic-ready.pdf", "synthetic/path/ready.pdf").downloadId)
+    }
+
+    @Test
+    fun printFileDownloadsThroughTheRequestDownload() = runTest {
+        val payload = "%PDF-synthetic".encodeToByteArray()
+        val file = RequestPrintFile("synthetic-request.pdf", "7003")
+        val bytes = mockExchange("/api/requests/my/7003/download", "", responseBytes = payload,
+            responseType = ContentType.Application.Pdf) {
+            RequestsApiImpl(it).downloadMyRequest(file.downloadId!!)
+        }
+        assertContentEquals(payload, bytes)
+    }
+
+    private val template = RequestTemplate(fieldsData = listOf(
+        RequestField(11, "Synthetic language", "dictionary", dictionaryId = 301, initDictionary = RequestOption("1", "Synthetic option A")),
+        RequestField(12, "Synthetic places", "dictionary", dictionaryId = 302, multipleChoice = true),
+        RequestField(13, "Synthetic copies", "number", defaultValue = "1"),
+        RequestField(14, "Synthetic comment", "text"),
+        RequestField(15, "Synthetic date", "date"),
+        RequestField(16, "Synthetic time", "date_time"),
+        RequestField(17, "Synthetic attachment", "file"),
+        RequestField(19, "Synthetic other", "synthetic_kind"),
+    ))
+
+    private fun field(id: Long): RequestField = template.fieldsData.single { it.fieldId == id }
+
+    @Test
+    fun formValuesEncodeEachKindAsTheServerExpects() {
+        assertEquals(RequestFormValue(11, "dictionary", "2"), RequestFormValue.option(field(11), RequestOption("2", "Synthetic option B")))
+        assertEquals(RequestFormValue(12, "dictionary", "21,22"), RequestFormValue.options(field(12), listOf("21", "22")))
+        assertEquals(RequestFormValue(12, "dictionary", ""), RequestFormValue.options(field(12), emptyList()))
+        assertEquals(RequestFormValue(13, "number", "3"), RequestFormValue.text(field(13), "3"))
+        assertEquals(RequestFormValue(14, "text", "Synthetic text"), RequestFormValue.text(field(14), "Synthetic text"))
+        assertEquals(RequestFormValue(19, "synthetic_kind", "x"), RequestFormValue.text(field(19), "x"))
+        assertEquals(RequestFormValue(15, "date", "05.03.2026"), RequestFormValue.date(field(15), LocalDate(2026, 3, 5)))
+        assertEquals(RequestFormValue(16, "date_time", "05.03.2026 09:07"),
+            RequestFormValue.dateTime(field(16), LocalDateTime(2026, 3, 5, 9, 7, 45)))
+        assertEquals(RequestFormValue(11, "dictionary", "1"), RequestFormValue.initial(field(11)))
+        assertEquals(RequestFormValue(12, "dictionary", ""), RequestFormValue.initial(field(12)))
+        assertEquals(RequestFormValue(13, "number", "1"), RequestFormValue.initial(field(13)))
+        assertEquals(RequestFormValue(17, "file", ""), RequestFormValue.empty(field(17)))
+    }
+
+    @Test
+    fun formValueBuildersRejectAnotherKind() {
+        assertFailsWith<IllegalArgumentException> { RequestFormValue.text(field(15), "05.03.2026") }
+        assertFailsWith<IllegalArgumentException> { RequestFormValue.text(field(17), "synthetic") }
+        assertFailsWith<IllegalArgumentException> { RequestFormValue.date(field(16), LocalDate(2026, 3, 5)) }
+        assertFailsWith<IllegalArgumentException> { RequestFormValue.dateTime(field(15), LocalDateTime(2026, 3, 5, 9, 7)) }
+        assertFailsWith<IllegalArgumentException> { RequestFormValue.options(field(14), listOf("1")) }
+        // A single-choice dictionary takes one option.
+        assertFailsWith<IllegalArgumentException> { RequestFormValue.options(field(11), listOf("1", "2")) }
+    }
+
+    private val sendBody = """{"request_id":9001,"values":[""" +
+        """{"field_id":"11","field_type":"dictionary","value":"1"},""" +
+        """{"field_id":"15","field_type":"date","value":"05.03.2026"},""" +
+        """{"field_id":"16","field_type":"date_time","value":"05.03.2026 09:07"}]}"""
+
+    private val sendValues
+        get() = listOf(
+            RequestFormValue.initial(field(11)),
+            RequestFormValue.date(field(15), LocalDate(2026, 3, 5)),
+            RequestFormValue.dateTime(field(16), LocalDateTime(2026, 3, 5, 9, 7)),
+        )
+
+    private suspend fun submit(response: String, status: Int = 200): RequestSubmitResult =
+        mockExchange("/api/requests/send", response, method = HttpMethod.Post, body = sendBody, status = status) {
+            RequestsApiImpl(it).submitRequest(9001, sendValues)
+        }
+
+    @Test
+    fun submitSendsTheGivenValuesWithTheirTypesAndReturnsTheNewId() = runTest {
+        assertEquals(RequestSubmitResult.Submitted(7101), submit(fixture("requests/send.json")))
+        // reqId as a numeric string.
+        assertEquals(RequestSubmitResult.Submitted(7102), submit("""{"error_code":0,"result":{"reqId":"7102"}}"""))
+    }
+
+    private val invalid = RequestSubmitResult.Invalid(listOf(
+        RequestFieldError(11, "Synthetic error A"),
+        RequestFieldError(15, "Synthetic error B"),
+    ))
+
+    @Test
+    fun validationErrorsAreInvalidOnHttp400Code112AsSeenLive() = runTest {
+        assertEquals(invalid, submit(fixture("requests/send-invalid.json"), 400))
+    }
+
+    @Test
+    fun validationListIsAlsoReadOnHttp200AndInTheDocumentedShape() = runTest {
+        assertEquals(invalid, submit(fixture("requests/send-invalid.json")))
+        // {field_id, error_text}, the shape the spec described before the live check, is a fallback.
+        val legacy = """{"error_code":0,"result":{"error_list":[{"field_id":"13","error_text":"Synthetic error C"}]}}"""
+        assertEquals(RequestSubmitResult.Invalid(listOf(RequestFieldError(13, "Synthetic error C"))), submit(legacy, 400))
+    }
+
+    @Test
+    fun submitFailuresWithoutValidationErrorsThrowAsUsual() = runTest {
+        val api = assertFailsWith<MyItmoException.Api> { submit(fixture("requests/error.json"), 400) }
+        assertEquals(400, api.status)
+        assertEquals(100, api.errorCode)
+        assertFailsWith<MyItmoException.Api> { submit(fixture("requests/error.json")) }
+        // Code 112 with an empty error_list is not a validation answer.
+        assertEquals(112, assertFailsWith<MyItmoException.Api> {
+            submit("""{"error_code":112,"result":{"error_list":[],"error":null}}""", 400)
+        }.errorCode)
+        assertFailsWith<MyItmoException.Http> { submit("""{"error_code":0,"result":{"error_list":[]}}""", 400) }
+        // A server error or an ended session is never read as validation, even with a list.
+        val server = assertFailsWith<MyItmoException.Api> { submit(fixture("requests/send-invalid.json"), 500) }
+        assertEquals(500 to 112, server.status to server.errorCode)
+        assertEquals(401, assertFailsWith<MyItmoException.Api> { submit(fixture("requests/send-invalid.json"), 401) }.status)
+        assertFailsWith<MyItmoException.Auth> {
+            submit("""{"error_code":0,"result":{"error_list":[{"id":11,"error_info":{"text":"x"}}]}}""", 401)
+        }
+        assertFailsWith<MyItmoException.Http> { submit("<html>", 502) }
+        assertFailsWith<MyItmoException.Decode> { submit("<html>") }
+        // Success without reqId or errors.
+        assertFailsWith<MyItmoException.Empty> { submit(fixture("requests/cancel.json")) }
+        assertFailsWith<MyItmoException.Empty> { submit("""{"error_code":0,"result":{}}""") }
+    }
+
+    @Test
+    fun cancelDeletesTheRequestWithoutABody() = runTest {
+        mockExchange("/api/requests/my/7001", fixture("requests/cancel.json"), method = HttpMethod.Delete) {
+            RequestsApiImpl(it).cancelMyRequest(7001)
+        }
+        val refusal = assertFailsWith<MyItmoException.Api> {
+            mockExchange("/api/requests/my/7001", fixture("requests/error.json"), method = HttpMethod.Delete, status = 400) {
+                RequestsApiImpl(it).cancelMyRequest(7001)
+            }
+        }
+        assertEquals(100, refusal.errorCode)
     }
 }

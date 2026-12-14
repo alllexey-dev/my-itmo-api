@@ -3090,6 +3090,9 @@ paths:
       tags:
         - requests
       summary: Printable PDF of a filed request (the application itself, not the issued certificate)
+      description: |
+        Also serves `print_files[]` of the request details: in every request checked live (2026-12-14)
+        `print_file_path` equals the request id, so the print file is this download.
       parameters:
         - name: requestId
           in: path
