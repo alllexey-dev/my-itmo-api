@@ -1,5 +1,10 @@
 {
   "error_code": null,
   "error_message": null,
-  "result": null
+  "result": [
+    {
+      "status": 2,
+      "booking_id": 9702
+    }
+  ]
 }

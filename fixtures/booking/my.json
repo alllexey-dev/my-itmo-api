@@ -18,7 +18,7 @@
           "room_name": "Синтетический коворкинг",
           "room_number": "0001",
           "address": "Тестовая ул., 1",
-          "min_booking_days": 0,
+          "min_booking_days": null,
           "max_booking_days": null
         },
         "equipment": [],
@@ -55,7 +55,7 @@
           "room_name": "Синтетический коворкинг",
           "room_number": "0001",
           "address": "Тестовая ул., 1",
-          "min_booking_days": 0,
+          "min_booking_days": null,
           "max_booking_days": null
         },
         "equipment": [],
@@ -66,7 +66,12 @@
         "invite": null,
         "additional_info": null,
         "event": null,
-        "co_bookers": [],
+        "co_bookers": [
+          {
+            "isu": 100003,
+            "fio": "Тестов Соорганизатор Тестович"
+          }
+        ],
         "created_at": "synthetic",
         "category": {
           "category_id": 9201,

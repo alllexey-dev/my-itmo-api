@@ -4,11 +4,21 @@
 
 - Add `itmo.booking` (`BookingApi`, `BlockingBooking`): room groups and categories
   with the booking horizon, rooms of a category, their bookings on a date, room
-  search, the contact phone, the user's bookings, the status dictionary, and
-  creating (`createBooking`) and cancelling (`cancelBooking`) a booking. The POST
-  returns no booking id: `CreatedRoomBooking.findIn` finds it in `getMyBookings`.
-  The booking rules (time window, horizon, capacity, phone format) are left to
-  the app; co-bookers, equipment and changing a booking are not supported.
+  search, the contact phone, frequent event names (`getPopularEventNames`), the
+  user's bookings with their co-bookers, the status dictionary, and creating
+  (`createBooking`), changing (`updateBooking`) and cancelling
+  (`cancelBooking`) a booking. `createBooking` returns a `CreateBookingResult`:
+  `Created` with the new booking's id and status, or `TooLate` / `TooEarly`,
+  the start date refusals the server sends as HTTP 500; any other HTTP 500
+  stays `MyItmoException.Http`. `cancelBooking` returns a
+  `CancelBookingResult`: `Cancelled`, or `AlreadyCancelled` for the HTTP 400
+  `already_cancelled_booking` refusal. The server checks nothing but the start
+  date (checked on a live account on 2026-12-14): overlaps, the time window, the
+  order of start and end, capacity and the phone format are left to the app.
+  Co-bookers go as ISU numbers, the site's format, which the server accepts.
+  `NewRoomBooking.formatPhone` turns the stored `+7XXXXXXXXXX` into the
+  `+7 (XXX) XXX-XX-XX` of the form. Equipment, technical support and
+  `updateBooking` follow the site's code and were not called live.
 - Requests: read the catalog and forms. `requests.getRequestCatalog()`,
   `getRequestTemplate(templateId)` (fields, `userCanApplyNow` and the reason),
   `getRequestDictionary(dictionaryId, fieldId, query, dependsOn)` and

@@ -45,11 +45,19 @@ public class BlockingBooking internal constructor(private val api: BookingApi) {
     @Throws(MyItmoException::class)
     public fun getBookingStatuses(): List<BookingStatus> = runBlocking { api.getBookingStatuses() }
 
-    /** Blocking [BookingApi.createBooking]. */
+    /** Blocking [BookingApi.getPopularEventNames]. */
     @Throws(MyItmoException::class)
-    public fun createBooking(booking: NewRoomBooking): CreatedRoomBooking = runBlocking { api.createBooking(booking) }
+    public fun getPopularEventNames(count: Int): List<String> = runBlocking { api.getPopularEventNames(count) }
+
+    /** Blocking [BookingApi.createBooking]: validate the booking first, the server checks only the start date. */
+    @Throws(MyItmoException::class)
+    public fun createBooking(booking: NewRoomBooking): CreateBookingResult = runBlocking { api.createBooking(booking) }
+
+    /** Blocking [BookingApi.updateBooking]; known only from the site's code, see there. */
+    @Throws(MyItmoException::class)
+    public fun updateBooking(bookingId: Long, booking: NewRoomBooking): Unit = runBlocking { api.updateBooking(bookingId, booking) }
 
     /** Blocking [BookingApi.cancelBooking]. */
     @Throws(MyItmoException::class)
-    public fun cancelBooking(bookingId: Long): Unit = runBlocking { api.cancelBooking(bookingId) }
+    public fun cancelBooking(bookingId: Long): CancelBookingResult = runBlocking { api.cancelBooking(bookingId) }
 }

@@ -128,6 +128,43 @@ internal class ItmoTransport(internal val client: HttpClient, private val baseUr
         return body
     }
 
+    /** Like [result], but an unsuccessful status whose body is a JSON object is first offered to [refusal]: a
+     * non-null value it returns is the answer of the call, null keeps the usual [MyItmoException]. A successful
+     * payload goes through [success]. For an endpoint that sends a domain refusal with an error status; [refusal]
+     * must only compare server text with known values and never copy it into what it returns.
+     */
+    suspend fun <T : Any, R : Any> resultOrRefusal(
+        payload: KSerializer<T>,
+        method: HttpMethod,
+        path: String,
+        refusal: (status: Int, body: JsonObject) -> R?,
+        success: (T) -> R,
+        configure: HttpRequestBuilder.() -> Unit = {},
+    ): R {
+        val (status, body) = exchange(method, path, configure) { it.bodyAsText() }
+        val tree = parseTree(body)
+        if (status !in 200..299 && tree is JsonObject) refusal(status, tree)?.let { return it }
+        val response = decode(ResultResponse.serializer(payload), status, tree)
+        return success(response.result ?: throw MyItmoException.Empty())
+    }
+
+    /** Like [send], but an unsuccessful status whose body is a JSON object is first offered to [refusal], as in
+     * [resultOrRefusal]; a successful envelope answers [success].
+     */
+    suspend fun <R : Any> sendOrRefusal(
+        method: HttpMethod,
+        path: String,
+        refusal: (status: Int, body: JsonObject) -> R?,
+        success: R,
+        configure: HttpRequestBuilder.() -> Unit = {},
+    ): R {
+        val (status, body) = exchange(method, path, configure) { it.bodyAsText() }
+        val tree = parseTree(body)
+        if (status !in 200..299 && tree is JsonObject) refusal(status, tree)?.let { return it }
+        decode(ResultResponse.serializer(JsonElement.serializer().nullable), status, tree)
+        return success
+    }
+
     suspend fun <T> execute(
         deserializer: DeserializationStrategy<T>,
         method: HttpMethod,
@@ -135,7 +172,11 @@ internal class ItmoTransport(internal val client: HttpClient, private val baseUr
         configure: HttpRequestBuilder.() -> Unit = {},
     ): T {
         val (status, body) = exchange(method, path, configure) { it.bodyAsText() }
-        val tree = parseTree(body)
+        return decode(deserializer, status, parseTree(body))
+    }
+
+    /** Throws for a failure, then decodes the successful body. */
+    private fun <T> decode(deserializer: DeserializationStrategy<T>, status: Int, tree: JsonElement?): T {
         throwOnFailure(status, tree)
         if (tree == null) throw MyItmoException.Decode()
         return try {

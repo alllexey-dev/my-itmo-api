@@ -24,20 +24,26 @@ public data class BookingRoom(
     public val buildingId: Long? = null,
     /** Postal address of the building, a single line. */
     public val address: String = "",
-    /** Floor as a string, usually digits. */
-    public val floor: String = "",
-    /** Area as free text; observed both digits and other text, the unit is not stated. */
-    public val area: String = "",
+    /** Floor as a string, usually digits; null when the room has none. */
+    public val floor: String? = null,
+    /** Area as free text; observed digits, other text and null. The unit is not stated. */
+    public val area: String? = null,
     /** Least number of participants; null when the room sets no lower bound. */
     @SerialName("min_cap")
     public val minCapacity: Int? = null,
     /** Greatest number of participants; null when the room sets no upper bound. */
     @SerialName("max_cap")
     public val maxCapacity: Int? = null,
-    /** Room-level booking horizon in days from today; observed alongside the category's, null for no bound. */
+    /** Room-level booking horizon in days from today, an integer in [BookingApi.getRoomsInCategory]; null for no
+     * bound. Next to [BookingRoomCategory.minDays] of [BookingApi.getRoomCategories]; which of the two the server
+     * applies when they differ was not checked.
+     */
     @SerialName("min_booking_days")
     public val minBookingDays: Int? = null,
-    /** Room-level booking horizon in days from today; observed null. */
+    /** Room-level booking horizon in days from today, an integer in [BookingApi.getRoomsInCategory]; null for no
+     * bound. Next to [BookingRoomCategory.maxDays] of [BookingApi.getRoomCategories], see there for the exclusive
+     * bound; which of the two the server applies when they differ was not checked.
+     */
     @SerialName("max_booking_days")
     public val maxBookingDays: Int? = null,
     /** Equipment of the room; empty when there is none (a null list included). */
@@ -48,13 +54,15 @@ public data class BookingRoom(
     /** Link to a small photo of the room as the server sends it; empty without a photo. */
     @SerialName("photo_link_small")
     public val photoLinkSmall: String = "",
-    /** Category of the room; null when absent. */
+    /** Category of the room; null when absent. Its [BookingRoomCategory.minDays] and [BookingRoomCategory.maxDays]
+     * are null here: the horizon is in [BookingApi.getRoomCategories] and in [minBookingDays], [maxBookingDays].
+     */
     public val category: BookingRoomCategory? = null,
     /** Group of the room; null when absent. */
     public val group: BookingRoomGroup? = null,
 )
 
-/** One kind of equipment in a room, such as a projector. */
+/** One kind of equipment in a room, such as a projector; also an item of [NewRoomBooking.equipment]. */
 @Serializable
 public data class BookingEquipment(
     /** Equipment identifier. */
@@ -63,6 +71,6 @@ public data class BookingEquipment(
     /** Equipment name. */
     @SerialName("equipment_name")
     public val equipmentName: String = "",
-    /** Number of items of this kind in the room. */
+    /** Number of items of this kind: in the room in [BookingRoom.equipment], to book in [NewRoomBooking.equipment]. */
     public val count: Int = 0,
 )

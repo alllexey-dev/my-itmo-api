@@ -17,8 +17,8 @@ info:
     Verification status: every GET operation is checked against live responses of a student
     account. Of the write operations, sport lesson sign-up and cancellation, room booking and
     cancellation, the request form update, request submission and withdrawal were performed
-    on a live account and rolled back; lesson group and competition sign-up are modelled from
-    the portal code. The service documents in [services/](https://github.com/alllexey-dev/my-itmo-api/tree/master/spec/services) give the status of
+    on a live account and rolled back; lesson group and competition sign-up and changing a room
+    booking are modelled from the portal code. The service documents in [services/](https://github.com/alllexey-dev/my-itmo-api/tree/master/spec/services) give the status of
     every endpoint.
 
     This file is the source of the generated client in
@@ -1270,6 +1270,13 @@ paths:
       operationId: createRoomBooking
       tags: [booking]
       summary: Book a room (array with exactly one booking)
+      description: |
+        Checked live on 2026-12-14. The server checks only the start date: a booking ending before
+        it starts, with more participants than `max_cap`, outside 08:00-23:00, with the phone `123`, or
+        overlapping another booking of the same owner for the same room was accepted (an overlap with
+        another person's booking was not tried). Clients must validate before calling. A start in the past or beyond the
+        category horizon (exclusive: `max_days` 7 allows today to today + 6) is refused with HTTP 500,
+        see the `500` response.
       requestBody:
         required: true
         content:
@@ -1282,7 +1289,57 @@ paths:
                 $ref: "#/components/schemas/NewRoomBooking"
       responses:
         "200":
-          description: Created
+          description: Created; `result` holds the new booking's id and status (2, sent)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ResultResponse"
+                  - type: object
+                    properties:
+                      result:
+                        type: array
+                        items:
+                          type: object
+                          required: [booking_id, status]
+                          properties:
+                            booking_id:
+                              type: integer
+                            status:
+                              type: integer
+                              description: Status id of the new booking, see BookingStatus
+        "500":
+          description: |
+            The start date refusal, or a real server failure with the same `error_code`. Only
+            `error_details` tells them apart: `start_datetime is too late` (the start has passed) and
+            `start_datetime is too early` (beyond the horizon) were observed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingServerError"
+        default:
+          $ref: "#/components/responses/Error"
+    patch:
+      operationId: updateRoomBooking
+      tags: [booking]
+      summary: Change an own booking in status 5 (needs editing)
+      description: |
+        Modelled from the portal code; never called live, the response is unknown. The portal offers
+        it only to the owner of a booking in status 5. The body repeats the event name as `event_name`
+        and `name`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              minItems: 1
+              maxItems: 1
+              items:
+                $ref: "#/components/schemas/RoomBookingUpdate"
+      responses:
+        "200":
+          description: Changed (response never observed)
           content:
             application/json:
               schema:
@@ -1294,6 +1351,7 @@ paths:
       operationId: cancelRoomBooking
       tags: [booking]
       summary: Cancel an own booking that has not started yet
+      description: Checked live on 2026-12-14. The booking gets status 7 and stays in bookings/my.
       parameters:
         - name: bookingId
           in: path
@@ -1307,6 +1365,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ResultResponse"
+        "400":
+          description: |
+            The booking is already cancelled: `error_code` is the string `already_cancelled_booking`
+            and `error_details` holds the booking object (end_datetime, name, room, ...).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingServerError"
         default:
           $ref: "#/components/responses/Error"
   /api/requests/all:
@@ -2560,6 +2626,10 @@ components:
           type: [string, "null"]
         contact_phone:
           type: [string, "null"]
+          description: As sent; the server does not check the format
+        additional_info:
+          type: [string, "null"]
+          description: Null when the booking was sent with an empty comment
         room:
           type: object
           properties:
@@ -2571,8 +2641,16 @@ components:
               type: [string, "null"]
             address:
               type: [string, "null"]
+            min_booking_days:
+              type: [integer, "null"]
+            max_booking_days:
+              type: [integer, "null"]
         equipment:
           type: array
+        invite:
+          description: Observed null only
+        event:
+          description: Observed null only
         status:
           type: object
           properties:
@@ -2589,9 +2667,19 @@ components:
               type: string
         co_bookers:
           type: array
+          description: Co-bookers with names, personal data; the POST sends ISU numbers only
+          items:
+            type: object
+            properties:
+              isu:
+                type: integer
+              fio:
+                type: string
         building_id:
           type: [integer, "null"]
         link_to_virtual_room:
+          type: [string, "null"]
+        link_for_invite_to_virtual_room:
           type: [string, "null"]
         password_for_virtual_room:
           type: [string, "null"]
@@ -2731,7 +2819,9 @@ components:
           description: Earliest bookable date, days from today
         max_days:
           type: [integer, "null"]
-          description: Latest bookable date, days from today
+          description: |
+            Horizon length in days, exclusive: bookable dates are today to today + max_days - 1
+            (checked with 7). Null for most categories, and always null in a category nested in a room
     BookingRoom:
       type: object
       required: [room_id]
@@ -2754,6 +2844,16 @@ components:
           type: [integer, "null"]
         max_cap:
           type: [integer, "null"]
+        min_booking_days:
+          type: [integer, "null"]
+          description: Room-level horizon, days from today
+        max_booking_days:
+          type: [integer, "null"]
+          description: Room-level horizon, days from today
+        photo_link:
+          type: [string, "null"]
+        photo_link_small:
+          type: [string, "null"]
         equipment:
           type: [array, "null"]
           items:
@@ -2786,11 +2886,15 @@ components:
           type: integer
         contact_phone:
           type: string
+          description: |
+            The portal sends "+7 (XXX) XXX-XX-XX", reformatting the "+7XXXXXXXXXX" of users/status.
+            The server does not check it: "123" was accepted (2026-12-14).
           pattern: "^\\+7 \\(\\d{3}\\) \\d{3}-\\d{2}-\\d{2}$"
         event_id:
           type: [integer, "null"]
         co_bookers:
           type: array
+          description: ISU numbers, the portal's format; accepted live (2026-12-14), the owner included
           items:
             type: integer
         start_datetime:
@@ -2798,15 +2902,80 @@ components:
           description: Local Moscow time "YYYY-MM-DD HH:mm"
         end_datetime:
           type: string
-          description: Local Moscow time "YYYY-MM-DD HH:mm"
+          description: Local Moscow time "YYYY-MM-DD HH:mm"; the server does not check that it follows the start
         room_id:
           type: integer
         equipment:
           type: array
+          description: Equipment to book (portal code); empty when the room has none
           items:
-            type: object
+            $ref: "#/components/schemas/BookingEquipmentRequest"
         tech_support:
           type: boolean
+          description: Whether technical support is needed (portal code)
+    BookingEquipmentRequest:
+      type: object
+      required: [equipment_id, count]
+      properties:
+        equipment_id:
+          type: integer
+        equipment_name:
+          type: string
+        count:
+          type: integer
+    RoomBookingUpdate:
+      type: object
+      description: Modelled from the portal code; never sent live
+      required: [booking_id, room_id, start_datetime, end_datetime]
+      properties:
+        booking_id:
+          type: integer
+        room_id:
+          type: integer
+        start_datetime:
+          type: string
+          description: Local Moscow time "YYYY-MM-DD HH:mm"
+        end_datetime:
+          type: string
+          description: Local Moscow time "YYYY-MM-DD HH:mm"
+        event_name:
+          type: string
+        name:
+          type: string
+          description: The same event name as event_name
+        participants:
+          type: integer
+        contact_phone:
+          type: string
+        additional_info:
+          type: [string, "null"]
+        co_bookers:
+          type: array
+          items:
+            type: integer
+        equipment:
+          type: array
+          items:
+            $ref: "#/components/schemas/BookingEquipmentRequest"
+        tech_support:
+          type: boolean
+    BookingServerError:
+      type: object
+      description: Error envelope of the booking service with a string error_code (HTTP 500 date refusal, HTTP 400 repeated cancellation)
+      properties:
+        error_code:
+          type: [string, "null"]
+          description: '"internal_server_error" or "already_cancelled_booking"'
+        error_message:
+          type: [string, "null"]
+          description: Localized, "ошибка сервера"
+        error_details:
+          type: [string, object, "null"]
+          description: |
+            A string for the start date refusal ("start_datetime is too late" or "start_datetime is too
+            early"), the booking object for a repeated cancellation
+        result:
+          type: "null"
     RequestOption:
       type: object
       required: [id, text]
