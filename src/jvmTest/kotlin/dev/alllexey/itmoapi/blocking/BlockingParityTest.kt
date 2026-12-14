@@ -2,6 +2,7 @@ package dev.alllexey.itmoapi.blocking
 
 import dev.alllexey.itmoapi.MyItmo
 import dev.alllexey.itmoapi.bars.BarsClient
+import dev.alllexey.itmoapi.myitmo.booking.BookingApi
 import dev.alllexey.itmoapi.myitmo.dormitory.DormitoryApi
 import dev.alllexey.itmoapi.myitmo.election.ElectionApi
 import dev.alllexey.itmoapi.myitmo.finances.FinancesApi
@@ -33,6 +34,7 @@ class BlockingParityTest {
         FinancesApi::class.java to BlockingFinances::class.java,
         DormitoryApi::class.java to BlockingDormitory::class.java,
         RequestsApi::class.java to BlockingRequests::class.java,
+        BookingApi::class.java to BlockingBooking::class.java,
         SystemApi::class.java to BlockingSystem::class.java,
         BarsClient::class.java to BlockingBars::class.java,
     )

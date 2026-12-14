@@ -1,0 +1,19 @@
+{
+  "error_code": null,
+  "error_message": null,
+  "result": [
+    {
+      "room_id": 9301,
+      "room_name": "Синтетический коворкинг",
+      "group": {
+        "group_id": 9101,
+        "group_name": "Синтетические коворкинги",
+        "can_book_unconfirmed": true
+      },
+      "category": {
+        "category_id": 9201,
+        "category_name": "Синтетический корпус"
+      }
+    }
+  ]
+}

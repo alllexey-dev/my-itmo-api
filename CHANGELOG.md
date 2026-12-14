@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Add `itmo.booking` (`BookingApi`, `BlockingBooking`): room groups and categories
+  with the booking horizon, rooms of a category, their bookings on a date, room
+  search, the contact phone, the user's bookings, the status dictionary, and
+  creating (`createBooking`) and cancelling (`cancelBooking`) a booking. The POST
+  returns no booking id: `CreatedRoomBooking.findIn` finds it in `getMyBookings`.
+  The booking rules (time window, horizon, capacity, phone format) are left to
+  the app; co-bookers, equipment and changing a booking are not supported.
 - Requests: read the catalog and forms. `requests.getRequestCatalog()`,
   `getRequestTemplate(templateId)` (fields, `userCanApplyNow` and the reason),
   `getRequestDictionary(dictionaryId, fieldId, query, dependsOn)` and

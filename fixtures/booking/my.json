@@ -1,0 +1,83 @@
+{
+  "error_code": null,
+  "error_message": null,
+  "result": {
+    "count": 2,
+    "list": [
+      {
+        "booking_id": 9700,
+        "start_datetime": "2026-09-02T12:00:00+03:00",
+        "end_datetime": "2026-09-02T13:00:00+03:00",
+        "name": "Синтетическая бронь",
+        "participants": 4,
+        "owner_isu": 100002,
+        "owner_fio": "Тестова Тестина Тестовна",
+        "contact_phone": "+7 (900) 000-00-00",
+        "room": {
+          "room_id": 9301,
+          "room_name": "Синтетический коворкинг",
+          "room_number": "0001",
+          "address": "Тестовая ул., 1",
+          "min_booking_days": 0,
+          "max_booking_days": null
+        },
+        "equipment": [],
+        "status": {
+          "status_id": 7,
+          "status_name": "Отменена"
+        },
+        "invite": null,
+        "additional_info": null,
+        "event": null,
+        "co_bookers": [],
+        "created_at": "synthetic",
+        "category": {
+          "category_id": 9201,
+          "category_name": "Синтетический корпус"
+        },
+        "building_id": 9401,
+        "link_to_virtual_room": null,
+        "link_for_invite_to_virtual_room": null,
+        "password_for_virtual_room": null,
+        "password_for_room": null
+      },
+      {
+        "booking_id": 9701,
+        "start_datetime": "2026-09-02T12:00:00+03:00",
+        "end_datetime": "2026-09-02T13:00:00+03:00",
+        "name": "Синтетическая бронь",
+        "participants": 4,
+        "owner_isu": 100002,
+        "owner_fio": "Тестова Тестина Тестовна",
+        "contact_phone": "+7 (900) 000-00-00",
+        "room": {
+          "room_id": 9301,
+          "room_name": "Синтетический коворкинг",
+          "room_number": "0001",
+          "address": "Тестовая ул., 1",
+          "min_booking_days": 0,
+          "max_booking_days": null
+        },
+        "equipment": [],
+        "status": {
+          "status_id": 2,
+          "status_name": "Отправлена"
+        },
+        "invite": null,
+        "additional_info": null,
+        "event": null,
+        "co_bookers": [],
+        "created_at": "synthetic",
+        "category": {
+          "category_id": 9201,
+          "category_name": "Синтетический корпус"
+        },
+        "building_id": 9401,
+        "link_to_virtual_room": null,
+        "link_for_invite_to_virtual_room": null,
+        "password_for_virtual_room": null,
+        "password_for_room": null
+      }
+    ]
+  }
+}
