@@ -1476,8 +1476,8 @@ paths:
         Value encoding by field type: dictionary - option id (comma-joined for multiple choice);
         date - DD.MM.YYYY; date_time - DD.MM.YYYY HH:mm; other - plain string. Values of hidden fields
         are not sent. The value format of `file` and `multiple_field` fields was never studied.
-        Validation errors come back as `result.error_list`; the HTTP status of that answer was never
-        recorded, so clients read the envelope from a 4xx error response too.
+        Validation errors come back as HTTP 400 with `error_code` 112 and `result.error_list` (checked
+        live 2026-12-14: empty required fields, nothing was filed).
       requestBody:
         required: true
         content:
@@ -1516,15 +1516,40 @@ paths:
                         properties:
                           reqId:
                             type: [integer, string, "null"]
+        "400":
+          description: Validation failed; `error_code` 112, one `error_list` entry per rejected field
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ResultResponse"
+                  - type: object
+                    properties:
+                      error_code:
+                        type: integer
+                        description: 112 for validation errors; other codes are other errors
+                      result:
+                        type: [object, "null"]
+                        properties:
                           error_list:
                             type: array
                             items:
                               type: object
+                              required: [id, error_info]
                               properties:
-                                field_id:
-                                  type: [integer, string]
-                                error_text:
-                                  type: string
+                                id:
+                                  type: integer
+                                  description: Field id of the template
+                                error_info:
+                                  type: object
+                                  properties:
+                                    text:
+                                      type: string
+                                      description: Localized reason, for example "Заполните поле"
+                                    obj_list:
+                                      description: Seen null; type when present unknown
+                          error:
+                            description: Seen null; type when present unknown
         default:
           $ref: "#/components/responses/Error"
   /api/requests/my/{requestId}:

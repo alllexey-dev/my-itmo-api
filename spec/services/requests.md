@@ -106,8 +106,12 @@
 - Кодирование `value`: справочник - id варианта (через запятую при множественном выборе), `date` - `DD.MM.YYYY`,
   `date_time` - `DD.MM.YYYY HH:mm`, остальное - строка.
 - Значения скрытых полей не отправлять.
-- Ошибки валидации приходят как `result.error_list[{field_id, error_text}]` (HTTP-код при этом не зафиксирован,
-  itmo-mcp и my-itmo-api читают конверт и из ответа HTTP 4xx); успех - `result.reqId`.
+- Ошибки валидации: HTTP 400, `error_code` 112, `error_message` "Ошибка валидации заявки", в `result` -
+  `error_list[{id, error_info: {text, obj_list}}]` и `error: null`. `id` - числовой id поля, `text` - причина
+  ("Заполните поле"), `obj_list` и `error` видели только null. Проверено 2026-12-14 на шаблоне 2706 с пустыми
+  обязательными справочниками: заявка не создалась, тело запроса (только видимые поля, `field_id` строкой)
+  сервер разобрал. Прежнее описание `error_list[{field_id, error_text}]` было неверным.
+- Успех - `result.reqId`.
 - Формат значений полей `file` и `multiple_field` не исследован.
 - `reqId` используется в записи в электронную очередь для очередей с шаблоном ([queues.md](queues.md)) и в смене
   категории общежития ([dormitory.md](dormitory.md), шаблон 5587).
@@ -146,7 +150,7 @@
 | `itmo.requests.getRequestTemplate` | `GET /api/requests/{templateId}` |
 | `itmo.requests.getRequestDictionary` | `GET /api/requests/dict/{dictionaryId}?field&q&dep` |
 | `itmo.requests.updateRequestForm` | `POST /api/requests/form_update` |
-| `itmo.requests.submitRequest` | `POST /api/requests/send`; ошибки валидации - `RequestSubmitResult.Invalid` при HTTP 200 и 4xx |
+| `itmo.requests.submitRequest` | `POST /api/requests/send`; ошибки валидации (HTTP 400, код 112) - `RequestSubmitResult.Invalid` |
 | `itmo.requests.cancelMyRequest` | `DELETE /api/requests/my/{requestId}` |
 
 Библиотека читает, подаёт и отзывает заявки. Не реализованы: `upload`, значения полей `file` и `multiple_field`,
@@ -184,7 +188,7 @@
   только пара `status` 1 - `processed`.
 - `print_files[].print_file_path` во всех проверенных заявках равен id заявки, файл скачивается через
   `my/{id}/download`. Отличается ли путь у заявок с отдельным готовым документом, не проверено.
-- HTTP-код ответа `send` с `error_list` не зафиксирован.
+- Тип `obj_list` и `error` в ответе валидации `send` не известен: видели только null.
 - `file/{id}` и `files/my/{id}` на чужой id отвечают HTTP 200 с пустым телом, а не ошибкой.
 - v2: формат `payloadJson` зависит от `schemaJson` конкретной формы; для `p100` подача живьём не проверялась.
   Форма `files/{variable}`: имя переменной берётся из деталей заявки, точный ключ поля (`variableName`) не

@@ -351,26 +351,22 @@ class RequestsApiTest {
         assertEquals(RequestSubmitResult.Submitted(7102), submit("""{"error_code":0,"result":{"reqId":"7102"}}"""))
     }
 
+    private val invalid = RequestSubmitResult.Invalid(listOf(
+        RequestFieldError(11, "Synthetic error A"),
+        RequestFieldError(15, "Synthetic error B"),
+    ))
+
     @Test
-    fun validationErrorsAreInvalidOnHttp200() = runTest {
-        val expected = RequestSubmitResult.Invalid(listOf(
-            RequestFieldError(13, "Synthetic error A"),
-            RequestFieldError(15, "Synthetic error B"),
-        ))
-        assertEquals(expected, submit(fixture("requests/send-invalid.json")))
-        // An error code next to the list does not hide it.
-        assertEquals(RequestSubmitResult.Invalid(listOf(RequestFieldError(13, "Synthetic error A"))),
-            submit(fixture("requests/send-invalid-error.json")))
+    fun validationErrorsAreInvalidOnHttp400Code112AsSeenLive() = runTest {
+        assertEquals(invalid, submit(fixture("requests/send-invalid.json"), 400))
     }
 
     @Test
-    fun validationErrorsAreInvalidOnHttp4xxErrorEnvelopes() = runTest {
-        val expected = RequestSubmitResult.Invalid(listOf(RequestFieldError(13, "Synthetic error A")))
-        for (status in listOf(400, 422)) {
-            assertEquals(expected, submit(fixture("requests/send-invalid-error.json"), status))
-        }
-        assertEquals(RequestSubmitResult.Invalid(listOf(RequestFieldError(13, "Synthetic error A"), RequestFieldError(15, "Synthetic error B"))),
-            submit(fixture("requests/send-invalid.json"), 400))
+    fun validationListIsAlsoReadOnHttp200AndInTheDocumentedShape() = runTest {
+        assertEquals(invalid, submit(fixture("requests/send-invalid.json")))
+        // {field_id, error_text}, the shape the spec described before the live check, is a fallback.
+        val legacy = """{"error_code":0,"result":{"error_list":[{"field_id":"13","error_text":"Synthetic error C"}]}}"""
+        assertEquals(RequestSubmitResult.Invalid(listOf(RequestFieldError(13, "Synthetic error C"))), submit(legacy, 400))
     }
 
     @Test
@@ -379,13 +375,18 @@ class RequestsApiTest {
         assertEquals(400, api.status)
         assertEquals(100, api.errorCode)
         assertFailsWith<MyItmoException.Api> { submit(fixture("requests/error.json")) }
-        // An empty error_list is not a validation answer.
-        assertFailsWith<MyItmoException.Api> { submit("""{"error_code":100,"result":{"error_list":[]}}""", 400) }
+        // Code 112 with an empty error_list is not a validation answer.
+        assertEquals(112, assertFailsWith<MyItmoException.Api> {
+            submit("""{"error_code":112,"result":{"error_list":[],"error":null}}""", 400)
+        }.errorCode)
         assertFailsWith<MyItmoException.Http> { submit("""{"error_code":0,"result":{"error_list":[]}}""", 400) }
         // A server error or an ended session is never read as validation, even with a list.
-        assertEquals(500, assertFailsWith<MyItmoException.Api> { submit(fixture("requests/send-invalid-error.json"), 500) }.status)
-        assertEquals(500, assertFailsWith<MyItmoException.Http> { submit(fixture("requests/send-invalid.json"), 500) }.status)
-        assertFailsWith<MyItmoException.Auth> { submit(fixture("requests/send-invalid.json"), 401) }
+        val server = assertFailsWith<MyItmoException.Api> { submit(fixture("requests/send-invalid.json"), 500) }
+        assertEquals(500 to 112, server.status to server.errorCode)
+        assertEquals(401, assertFailsWith<MyItmoException.Api> { submit(fixture("requests/send-invalid.json"), 401) }.status)
+        assertFailsWith<MyItmoException.Auth> {
+            submit("""{"error_code":0,"result":{"error_list":[{"id":11,"error_info":{"text":"x"}}]}}""", 401)
+        }
         assertFailsWith<MyItmoException.Http> { submit("<html>", 502) }
         assertFailsWith<MyItmoException.Decode> { submit("<html>") }
         // Success without reqId or errors.

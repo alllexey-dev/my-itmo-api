@@ -22,8 +22,8 @@
   the server omits it.
 - Requests: submit and cancel. `requests.submitRequest(templateId, values)`
   returns `RequestSubmitResult.Submitted(requestId)` or `Invalid(errors)`, the
-  field errors of `result.error_list`, read whether the server sends them with
-  HTTP 200 or an HTTP 4xx error envelope. `requests.cancelMyRequest(requestId)`
+  field errors of `result.error_list` that the server answers with HTTP 400 and
+  code 112 (field id and reason). `requests.cancelMyRequest(requestId)`
   withdraws a request (irreversible). `file` and `multiple_field` values are not
   supported.
 - `RequestFormValue.text`, `date`, `dateTime`, `option`, `options`, `initial`
@@ -35,9 +35,11 @@
   also reads a numeric `print_file_path`.
 - A `file` field of `RequestDetails.enteredFields` without `data` decodes with
   an empty `data` (covered by a test).
-- Specification: the one known status mapping (`status` 1 is `processed`), the
-  print file download, `file` fields without `data`, and the empty HTTP 200
-  answers of `file/{id}` and `files/my/{id}` for an id that is not the user's.
+- Specification: the validation answer of `send` (HTTP 400, code 112,
+  `error_list[{id, error_info: {text}}]`, checked live), the one known status
+  mapping (`status` 1 is `processed`), the print file download, `file` fields
+  without `data`, and the empty HTTP 200 answers of `file/{id}` and
+  `files/my/{id}` for an id that is not the user's.
 
 ## 2.5.2 - 2026-12-09
 

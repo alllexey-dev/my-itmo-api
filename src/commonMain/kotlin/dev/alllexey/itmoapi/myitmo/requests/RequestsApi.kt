@@ -71,8 +71,9 @@ public interface RequestsApi {
      * them cannot be filed with this library. The library does not check [RequestTemplate.userCanApplyNow] or
      * required fields; the server does.
      *
-     * Validation errors are [RequestSubmitResult.Invalid], read from `result.error_list` whether the server
-     * sends them with HTTP 200 or an HTTP 4xx error envelope (the status of that answer is not recorded).
+     * Validation errors are [RequestSubmitResult.Invalid], read from `result.error_list` of the error envelope
+     * the server answers them with: HTTP 400, `error_code` 112 (checked live). The same list on HTTP 200 or
+     * another 4xx except 401 is read too.
      * Other failures throw. After a [MyItmoException.Network] or a 5xx the request may or may not have been
      * filed: check [getMyRequests] before filing again.
      */
@@ -145,7 +146,7 @@ internal class RequestsApiImpl(private val transport: ItmoTransport) : RequestsA
             setBody(ItmoApiJson.encodeToString(RequestSendBody.serializer(), body))
         } ?: throw MyItmoException.Empty()
         // error_list wins over reqId, as in the reference client itmo-mcp; both at once were never seen.
-        if (answer.errorList.isNotEmpty()) return RequestSubmitResult.Invalid(answer.errorList)
+        if (answer.errorList.isNotEmpty()) return RequestSubmitResult.Invalid(answer.errors)
         return RequestSubmitResult.Submitted(answer.reqId ?: throw MyItmoException.Empty())
     }
 

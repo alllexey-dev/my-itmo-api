@@ -160,7 +160,7 @@ class FixtureDecodeTest {
         for (name in listOf("details", "details-in-progress", "details-file-field")) {
             put("requests/$name.json", ResultResponse.serializer(RequestDetails.serializer()))
         }
-        for (name in listOf("send", "send-invalid", "send-invalid-error")) {
+        for (name in listOf("send", "send-invalid")) {
             put("requests/$name.json", ResultResponse.serializer(RequestSendResult.serializer()))
         }
         put("requests/cancel.json", untyped)

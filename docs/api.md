@@ -143,7 +143,7 @@
 Значения полей для `updateRequestForm` и `submitRequest` собирают функции `RequestFormValue`: `text`, `date`
 (`DD.MM.YYYY`), `dateTime` (`DD.MM.YYYY HH:mm`), `option` и `options` (id вариантов через запятую), `initial`
 (начальное значение формы) и `empty`. В `submitRequest` передают только видимые сейчас поля. Ошибки проверки
-приходят в `Invalid` и при HTTP 200, и при HTTP 4xx с конвертом ошибки; остальные ошибки - `MyItmoException`.
+(HTTP 400 с кодом 112) приходят в `Invalid`: id поля и текст причины; остальные ошибки - `MyItmoException`.
 После сетевой ошибки или 5xx заявка могла создаться: проверьте `getMyRequests()` перед повторной подачей.
 
 Файл для печати (`RequestDetails.printFiles`) скачивается тем же `downloadMyRequest`: его путь
