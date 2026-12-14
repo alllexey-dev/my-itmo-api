@@ -1,0 +1,14 @@
+{
+  "error_code": 0,
+  "error_message": null,
+  "result": {
+    "template_name": "Synthetic closed statement",
+    "template_description": null,
+    "template_files": null,
+    "responsible_units": null,
+    "unique_flag": null,
+    "user_can_apply_now": false,
+    "user_cannot_apply_now_reason": "Synthetic reason",
+    "fields_data": []
+  }
+}

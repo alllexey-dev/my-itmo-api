@@ -248,6 +248,22 @@ class ItmoTransportTest {
     }
 
     @Test
+    fun binaryCallsShareTheNetworkFailureMapping() = runTest {
+        val original = IOException("untrusted marker")
+        val engine = MockEngine { throw original }
+        val client = createItmoHttpClient(engine)
+        try {
+            val failure = assertFailsWith<MyItmoException.Network> {
+                ItmoTransport(client, baseUrl).bytes(HttpMethod.Get, "sample")
+            }
+            assertTrue(generateSequence(failure.cause) { it.cause }.any { it === original })
+        } finally {
+            client.close()
+            engine.close()
+        }
+    }
+
+    @Test
     fun cancellationIsNeverWrapped() = runTest {
         val cancellation = CancellationException("cancelled")
         val engine = MockEngine { throw cancellation }

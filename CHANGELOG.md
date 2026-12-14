@@ -9,6 +9,18 @@
   returns no booking id: `CreatedRoomBooking.findIn` finds it in `getMyBookings`.
   The booking rules (time window, horizon, capacity, phone format) are left to
   the app; co-bookers, equipment and changing a booking are not supported.
+- Requests: read the catalog and forms. `requests.getRequestCatalog()`,
+  `getRequestTemplate(templateId)` (fields, `userCanApplyNow` and the reason),
+  `getRequestDictionary(dictionaryId, fieldId, query, dependsOn)` and
+  `updateRequestForm(changedFieldId, currentValues)` (field visibility, no side
+  effects). `RequestField.kind` is a `RequestFieldKind`; a field type the
+  library does not know is `UNKNOWN`, not a decode failure.
+- Requests: `requests.getMyRequest(requestId)` (entered fields, status texts,
+  `requestStatusTag`, print files) and `requests.downloadMyRequest(requestId)`,
+  the application PDF as a `ByteArray`. Print files have no download: their
+  endpoint is not known.
+- `RequestSummary.templateId`: the template a request was filed from, null when
+  the server omits it.
 
 ## 2.5.2 - 2026-12-09
 

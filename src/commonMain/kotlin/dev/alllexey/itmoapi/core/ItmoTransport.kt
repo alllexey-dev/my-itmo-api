@@ -5,10 +5,14 @@ import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.request
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.Url
 import io.ktor.http.appendPathSegments
+import io.ktor.http.contentType
 import io.ktor.http.takeFrom
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
@@ -76,14 +80,47 @@ internal class ItmoTransport(internal val client: HttpClient, private val baseUr
         configure: HttpRequestBuilder.() -> Unit = {},
     ): T? = execute(SimpleResponse.serializer(payload), method, path, configure).response
 
+    /** A binary body such as a PDF, returned as is. A JSON error envelope (any status, or a 2xx body
+     * declared as JSON) maps to the same [MyItmoException]s as the JSON calls; an empty 2xx body is
+     * [MyItmoException.Empty].
+     */
+    suspend fun bytes(method: HttpMethod, path: String, configure: HttpRequestBuilder.() -> Unit = {}): ByteArray {
+        val (status, response) = exchange(method, path, configure) { it.contentType() to it.bodyAsBytes() }
+        val (contentType, body) = response
+        val success = status in 200..299
+        if (!success || contentType?.match(ContentType.Application.Json) == true) {
+            throwOnFailure(status, parseTree(body.decodeToString()))
+        }
+        if (body.isEmpty()) throw MyItmoException.Empty()
+        return body
+    }
+
     suspend fun <T> execute(
         deserializer: DeserializationStrategy<T>,
         method: HttpMethod,
         path: String,
         configure: HttpRequestBuilder.() -> Unit = {},
     ): T {
-        val status: Int
-        val body: String
+        val (status, body) = exchange(method, path, configure) { it.bodyAsText() }
+        val tree = parseTree(body)
+        throwOnFailure(status, tree)
+        if (tree == null) throw MyItmoException.Decode()
+        return try {
+            ItmoApiJson.decodeFromJsonElement(deserializer, tree)
+        } catch (_: SerializationException) {
+            throw MyItmoException.Decode()
+        } catch (_: IllegalArgumentException) {
+            throw MyItmoException.Decode()
+        }
+    }
+
+    /** Sends one request and reads its body; engine failures become [MyItmoException]s. */
+    private suspend fun <R> exchange(
+        method: HttpMethod,
+        path: String,
+        configure: HttpRequestBuilder.() -> Unit,
+        read: suspend (HttpResponse) -> R,
+    ): Pair<Int, R> {
         try {
             val response = client.request {
                 this.method = method
@@ -93,8 +130,7 @@ internal class ItmoTransport(internal val client: HttpClient, private val baseUr
                 }
                 configure()
             }
-            status = response.status.value
-            body = response.bodyAsText()
+            return response.status.value to read(response)
         } catch (failure: CancellationException) {
             throw failure
         } catch (failure: MyItmoException) {
@@ -104,13 +140,18 @@ internal class ItmoTransport(internal val client: HttpClient, private val baseUr
             // Non-I/O engine/plugin failures can also contain request data.
             throw MyItmoException.Decode()
         }
-        val tree = try {
-            ItmoApiJson.parseToJsonElement(body)
-        } catch (_: SerializationException) {
-            null
-        } catch (_: IllegalArgumentException) {
-            null
-        }
+    }
+
+    private fun parseTree(body: String): JsonElement? = try {
+        ItmoApiJson.parseToJsonElement(body)
+    } catch (_: SerializationException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
+    /** An error envelope, then 401 and other unsuccessful statuses. */
+    private fun throwOnFailure(status: Int, tree: JsonElement?) {
         val envelope = tree as? JsonObject
         val resultCode = (envelope?.get("error_code") as? JsonPrimitive)?.intOrNull
         val errorCode = resultCode ?: (envelope?.get("code") as? JsonPrimitive)?.intOrNull
@@ -121,13 +162,5 @@ internal class ItmoTransport(internal val client: HttpClient, private val baseUr
         }
         if (status == 401) throw MyItmoException.Auth(status)
         if (status !in 200..299) throw MyItmoException.Http(status)
-        if (tree == null) throw MyItmoException.Decode()
-        return try {
-            ItmoApiJson.decodeFromJsonElement(deserializer, tree)
-        } catch (_: SerializationException) {
-            throw MyItmoException.Decode()
-        } catch (_: IllegalArgumentException) {
-            throw MyItmoException.Decode()
-        }
     }
 }
