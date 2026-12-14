@@ -20,30 +20,51 @@ class SportSignResultTest {
         assertSame(SportSignResult.Booked, signIn(fixture("sport/lessons.json")))
     }
 
+    private fun refusal(reasons: String) =
+        """{"error_code":137,"error_message":"нельзя записать студента: $reasons","result":null}"""
+
     @Test
-    fun legacyCapacityRefusalWithContextIsFull() = runTest {
-        assertSame(SportSignResult.Full, signIn(fixture("sport/sign-in-full.json")))
+    fun capacityAsTheOnlyReasonIsFull() = runTest {
+        val legacyContext = refusal("нет свободных мест на занятии (student 100001, lesson 500001)")
+        for (status in listOf(400, 200)) {
+            assertSame(SportSignResult.Full, signIn(fixture("sport/sign-in-full.json"), status))
+            assertSame(SportSignResult.Full, signIn(legacyContext, status))
+        }
     }
 
     @Test
-    fun capacitySignatureWithoutContextAndOtherReasonsAreRejected() = runTest {
-        val bare = """{"error_code":137,"error_message":"нельзя записать студента: нет свободных мест на занятии","result":null}"""
-        for (response in listOf(fixture("sport/sign-in-error.json"), bare)) {
-            val rejected = assertIs<SportSignResult.Rejected>(signIn(response))
-            assertEquals(137, rejected.refusal.errorCode)
-            assertEquals(200, rejected.refusal.status)
+    fun anotherReasonIsRejectedWithOrWithoutCapacity() = runTest {
+        val responses = listOf(
+            fixture("sport/sign-in-error.json"),
+            refusal("Занятие в прошлом"),
+            refusal("Выбрано 2 занятия на неделе: 2026-01-12, нет свободных мест на занятии"),
+            refusal("нет свободных мест на занятии, Выбрано 1 занятие в этот день"),
+            """{"error_code":137,"error_message":null,"result":null}""",
+        )
+        for (response in responses) {
+            for (status in listOf(400, 200)) {
+                val rejected = assertIs<SportSignResult.Rejected>(signIn(response, status))
+                assertEquals(137, rejected.refusal.errorCode)
+                assertEquals(status, rejected.refusal.status)
+            }
         }
-        val reasons = assertIs<SportSignResult.Rejected>(signIn(fixture("sport/sign-in-error.json"))).refusal.serverMessage
-        assertEquals("[cannot enroll student: [daily limit], [overlapping enrollment], [weekly limit]]", reasons)
+        val reasons = assertIs<SportSignResult.Rejected>(signIn(fixture("sport/sign-in-error.json"), 400)).refusal.serverMessage
+        assertEquals(
+            "нельзя записать студента: Выбрано 1 занятие в этот день, Есть запись на занятия в это время: Синтетика в 2026-01-15",
+            reasons,
+        )
     }
 
     @Test
     fun noDecisionAboutTheLessonIsRetriedLater() = runTest {
         val missingResult = """{"error_code":0,"error_message":null,"result":null}"""
         val sessionCode = """{"error_code":401,"error_message":"synthetic","result":null}"""
+        val notJwt = """{"error_code":94,"error_message":"synthetic","result":null}"""
+        val serverError = """{"error_code":1,"error_message":"synthetic","result":null}"""
         val cases = listOf(
-            Triple(fixture("sport/sign-in-error.json"), 400, MyItmoException.Api::class),
-            Triple(fixture("sport/sign-in-full.json"), 400, MyItmoException.Api::class),
+            Triple(notJwt, 400, MyItmoException.Api::class),
+            Triple(serverError, 500, MyItmoException.Api::class),
+            Triple(fixture("sport/sign-in-full.json"), 500, MyItmoException.Api::class),
             Triple(sessionCode, 200, MyItmoException.Api::class),
             Triple("<html>Bad Gateway</html>", 502, MyItmoException.Http::class),
             Triple("{}", 401, MyItmoException.Auth::class),
