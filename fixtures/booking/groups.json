@@ -1,0 +1,16 @@
+{
+  "error_code": null,
+  "error_message": null,
+  "result": [
+    {
+      "group_id": 9101,
+      "group_name": "Синтетические коворкинги",
+      "can_book_unconfirmed": true
+    },
+    {
+      "group_id": 9102,
+      "group_name": "Синтетические аудитории",
+      "can_book_unconfirmed": false
+    }
+  ]
+}

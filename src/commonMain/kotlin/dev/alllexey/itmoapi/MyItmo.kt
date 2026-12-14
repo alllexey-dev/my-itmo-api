@@ -12,6 +12,7 @@ import dev.alllexey.itmoapi.itmoid.PasswordLogin
 import dev.alllexey.itmoapi.itmoid.TokenStorage
 import dev.alllexey.itmoapi.myitmo.MyItmoClient
 import dev.alllexey.itmoapi.myitmo.MyItmoConfiguration
+import dev.alllexey.itmoapi.myitmo.booking.BookingApi
 import dev.alllexey.itmoapi.myitmo.dormitory.DormitoryApi
 import dev.alllexey.itmoapi.myitmo.election.ElectionApi
 import dev.alllexey.itmoapi.myitmo.finances.FinancesApi
@@ -59,6 +60,7 @@ public class MyItmo private constructor(
     public val finances: FinancesApi get() = client.finances
     public val dormitory: DormitoryApi get() = client.dormitory
     public val requests: RequestsApi get() = client.requests
+    public val booking: BookingApi get() = client.booking
     public val system: SystemApi get() = client.system
 
     /** BARS with a session obtained and renewed from the ITMO.ID sign-in of [login], without another password.

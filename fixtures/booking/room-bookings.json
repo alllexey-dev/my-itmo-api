@@ -1,0 +1,45 @@
+{
+  "error_code": null,
+  "error_message": null,
+  "result": [
+    {
+      "room_id": 9301,
+      "room_name": "Синтетический коворкинг",
+      "room_number": "0001",
+      "address": "Тестовая ул., 1",
+      "bookings": [
+        {
+          "booking_id": 9601,
+          "booking_name": "Синтетическая встреча",
+          "start_datetime": "2026-09-01T10:00:00+03:00",
+          "end_datetime": "2026-09-01T11:30:00+03:00",
+          "owner_isu": 100001,
+          "owner_fio": "Тестов Тест Тестович",
+          "status": {
+            "status_id": 1,
+            "status_name": "Согласована"
+          }
+        },
+        {
+          "booking_id": 9602,
+          "booking_name": "Синтетический семинар",
+          "start_datetime": "2026-08-31T22:00:00+03:00",
+          "end_datetime": "2026-09-01T09:00:00+03:00",
+          "owner_isu": null,
+          "owner_fio": null,
+          "status": {
+            "status_id": 6,
+            "status_name": "На рассмотрении"
+          }
+        }
+      ]
+    },
+    {
+      "room_id": 9302,
+      "room_name": "Синтетическое рабочее место 01",
+      "room_number": "0002",
+      "address": "Тестовая ул., 1",
+      "bookings": []
+    }
+  ]
+}

@@ -345,6 +345,7 @@ class ReadmeSamplesTest {
             "finances" to dev.alllexey.itmoapi.myitmo.finances.FinancesApi::class.java,
             "dormitory" to dev.alllexey.itmoapi.myitmo.dormitory.DormitoryApi::class.java,
             "requests" to dev.alllexey.itmoapi.myitmo.requests.RequestsApi::class.java,
+            "booking" to dev.alllexey.itmoapi.myitmo.booking.BookingApi::class.java,
             "system" to dev.alllexey.itmoapi.myitmo.system.SystemApi::class.java,
             "bars" to BarsClient::class.java,
         )
