@@ -122,9 +122,21 @@
 
 ## Заявки: `itmo.requests`
 
+Только чтение: подача, отзыв, загрузка файлов и формы v2 намеренно не реализованы.
+
 | Метод | Возвращает | Запрос |
 |---|---|---|
-| `requests.getMyRequests()` | `List<RequestSummary>`: заявки пользователя | `GET /api/requests/my` |
+| `requests.getMyRequests()` | `List<RequestSummary>`: заявки пользователя с `templateId` шаблона | `GET /api/requests/my` |
+| `requests.getMyRequest(requestId)` | `RequestDetails`: введённые поля, `requestStatus` и `requestStatusTag`, файлы для печати | `GET /api/requests/my/{requestId}` |
+| `requests.downloadMyRequest(requestId)` | `ByteArray`: PDF поданного заявления | `GET /api/requests/my/{requestId}/download` |
+| `requests.getRequestCatalog()` | `List<RequestCategory>`: шаблоны заявок по категориям | `GET /api/requests/all` |
+| `requests.getRequestTemplate(templateId)` | `RequestTemplate`: поля формы и можно ли подать сейчас (`userCanApplyNow`, причина отказа) | `GET /api/requests/{templateId}` |
+| `requests.getRequestDictionary(dictionaryId, fieldId = null, query = null, dependsOn = null)` | `List<RequestOption>`: варианты поля-справочника; `dependsOn` - значение поля, от которого он зависит | `GET /api/requests/dict/{dictionaryId}` |
+| `requests.updateRequestForm(changedFieldId, currentValues)` | `RequestFormUpdate`: id полей, которые стали видимыми или скрытыми. Ничего не сохраняет. В `currentValues` нужны все поля формы, иначе HTTP 400 | `POST /api/requests/form_update` |
+
+Тип поля - `RequestField.kind`; неизвестный сервер тип даёт `RequestFieldKind.UNKNOWN`, а исходная строка остаётся
+в `fieldType`. Числовой `status` из списка не сопоставлен с `requestStatusTag` деталей: справочника статусов нет.
+Как скачать файлы для печати (`RequestDetails.printFiles`), не известно, поэтому метода для них нет.
 
 ## Портал: `itmo.system`
 

@@ -30,7 +30,12 @@ import dev.alllexey.itmoapi.myitmo.qr.QrData
 import dev.alllexey.itmoapi.myitmo.recordbook.ControlEntry
 import dev.alllexey.itmoapi.myitmo.recordbook.RecordBookEntry
 import dev.alllexey.itmoapi.myitmo.recordbook.Specialization
+import dev.alllexey.itmoapi.myitmo.requests.RequestCategory
+import dev.alllexey.itmoapi.myitmo.requests.RequestDetails
+import dev.alllexey.itmoapi.myitmo.requests.RequestFormUpdate
+import dev.alllexey.itmoapi.myitmo.requests.RequestOption
 import dev.alllexey.itmoapi.myitmo.requests.RequestSummary
+import dev.alllexey.itmoapi.myitmo.requests.RequestTemplate
 import dev.alllexey.itmoapi.myitmo.schedule.ExtendedTimeSlot
 import dev.alllexey.itmoapi.myitmo.schedule.Schedule
 import dev.alllexey.itmoapi.myitmo.sport.ChosenSportSection
@@ -125,6 +130,13 @@ class FixtureDecodeTest {
         for (name in listOf("my", "empty", "error")) {
             put("requests/$name.json", ResultResponse.serializer(ListSerializer(RequestSummary.serializer())))
         }
+        put("requests/catalog.json", ResultResponse.serializer(ListSerializer(RequestCategory.serializer())))
+        for (name in listOf("template", "template-closed")) put("requests/$name.json", ResultResponse.serializer(RequestTemplate.serializer()))
+        put("requests/dictionary.json", ResultResponse.serializer(ListSerializer(RequestOption.serializer())))
+        for (name in listOf("form-update", "form-update-null", "form-update-error")) {
+            put("requests/$name.json", ResultResponse.serializer(RequestFormUpdate.serializer()))
+        }
+        for (name in listOf("details", "details-in-progress")) put("requests/$name.json", ResultResponse.serializer(RequestDetails.serializer()))
         for (name in listOf("personal", "teacher", "empty", "error")) {
             put("schedule/$name.json", DataResponse.serializer(ListSerializer(Schedule.serializer())))
         }

@@ -12,4 +12,35 @@ public class BlockingRequests internal constructor(private val api: RequestsApi)
     /** Blocking [RequestsApi.getMyRequests]. */
     @Throws(MyItmoException::class)
     public fun getMyRequests(): List<RequestSummary> = runBlocking { api.getMyRequests() }
+
+    /** Blocking [RequestsApi.getRequestCatalog]. */
+    @Throws(MyItmoException::class)
+    public fun getRequestCatalog(): List<RequestCategory> = runBlocking { api.getRequestCatalog() }
+
+    /** Blocking [RequestsApi.getRequestTemplate]. */
+    @Throws(MyItmoException::class)
+    public fun getRequestTemplate(templateId: Long): RequestTemplate = runBlocking { api.getRequestTemplate(templateId) }
+
+    /** Blocking [RequestsApi.getRequestDictionary]. */
+    @JvmOverloads
+    @Throws(MyItmoException::class)
+    public fun getRequestDictionary(
+        dictionaryId: Long,
+        fieldId: Long? = null,
+        query: String? = null,
+        dependsOn: String? = null,
+    ): List<RequestOption> = runBlocking { api.getRequestDictionary(dictionaryId, fieldId, query, dependsOn) }
+
+    /** Blocking [RequestsApi.updateRequestForm]. */
+    @Throws(MyItmoException::class)
+    public fun updateRequestForm(changedFieldId: Long, currentValues: List<RequestFormValue>): RequestFormUpdate =
+        runBlocking { api.updateRequestForm(changedFieldId, currentValues) }
+
+    /** Blocking [RequestsApi.getMyRequest]. */
+    @Throws(MyItmoException::class)
+    public fun getMyRequest(requestId: Long): RequestDetails = runBlocking { api.getMyRequest(requestId) }
+
+    /** Blocking [RequestsApi.downloadMyRequest]. */
+    @Throws(MyItmoException::class)
+    public fun downloadMyRequest(requestId: Long): ByteArray = runBlocking { api.downloadMyRequest(requestId) }
 }

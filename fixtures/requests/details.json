@@ -1,0 +1,18 @@
+{
+  "error_code": 0,
+  "error_message": null,
+  "result": {
+    "request_id": 7001,
+    "request_name": "Synthetic request",
+    "request_state": "Synthetic state",
+    "request_status": "Synthetic status",
+    "request_status_tag": "processed",
+    "request_create_date": "05.01.2026 09:00",
+    "entered_fields": [
+      {"field_id": 11, "name": "Synthetic language", "type": "dictionary", "data": "Synthetic option A"},
+      {"field_id": 13, "name": "Synthetic copies", "type": "number", "data": "1"},
+      {"field_id": 15, "name": "Synthetic date", "type": "date", "data": null}
+    ],
+    "print_files": [{"print_file_name": "synthetic-ready.pdf", "print_file_path": "synthetic/path/ready.pdf"}]
+  }
+}

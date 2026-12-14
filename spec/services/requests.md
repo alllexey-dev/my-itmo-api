@@ -136,6 +136,15 @@
 | Метод | Ручка |
 |---|---|
 | `itmo.requests.getMyRequests` | `GET /api/requests/my` |
+| `itmo.requests.getMyRequest` | `GET /api/requests/my/{requestId}` |
+| `itmo.requests.downloadMyRequest` | `GET /api/requests/my/{requestId}/download` (байты PDF) |
+| `itmo.requests.getRequestCatalog` | `GET /api/requests/all` |
+| `itmo.requests.getRequestTemplate` | `GET /api/requests/{templateId}` |
+| `itmo.requests.getRequestDictionary` | `GET /api/requests/dict/{dictionaryId}?field&q&dep` |
+| `itmo.requests.updateRequestForm` | `POST /api/requests/form_update` |
+
+Библиотека только читает: `send`, `DELETE my/{id}`, `upload` и v2 не реализованы. Файлы для печати
+(`print_files`) не скачиваются: ручка для них не известна (см. риски).
 
 **itmo-mcp** (TypeScript, [MCP-сервер](https://github.com/alllexey-dev/itmo-mcp)):
 

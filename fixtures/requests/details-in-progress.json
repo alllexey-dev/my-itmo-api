@@ -1,0 +1,14 @@
+{
+  "error_code": 0,
+  "error_message": null,
+  "result": {
+    "request_id": 7002,
+    "request_name": "Synthetic older request",
+    "request_state": null,
+    "request_status": "Synthetic status",
+    "request_status_tag": null,
+    "request_create_date": null,
+    "entered_fields": [],
+    "print_files": null
+  }
+}

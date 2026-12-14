@@ -1,0 +1,23 @@
+{
+  "error_code": 0,
+  "error_message": null,
+  "result": [
+    {
+      "id": 41,
+      "name": "Synthetic documents",
+      "color": "#000000",
+      "icon": "synthetic-icon",
+      "order": 1,
+      "requests": [
+        {"id": 9001, "name": "Synthetic certificate", "category_id": 41, "type": null},
+        {"id": 9002, "name": "Synthetic statement", "category_id": 41, "type": "synthetic"}
+      ]
+    },
+    {
+      "id": 42,
+      "name": "Synthetic empty category",
+      "order": null,
+      "requests": []
+    }
+  ]
+}

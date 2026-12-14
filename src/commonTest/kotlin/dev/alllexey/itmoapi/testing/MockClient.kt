@@ -93,6 +93,7 @@ internal fun mockClient(configure: MockClientBuilder.() -> Unit): MockClient =
 
 /** One authenticated exchange through [ItmoTransport]; never prints request headers or bodies.
  * [path] is the full expected encoded path; [body] is the expected JSON text, or null for no body.
+ * [responseBytes], when set, replaces [response] as a binary body of [responseType].
  */
 internal suspend fun <T> mockExchange(
     path: String,
@@ -103,6 +104,8 @@ internal suspend fun <T> mockExchange(
     status: Int = 200,
     host: String = "example.invalid",
     inspect: (HttpRequestData) -> Unit = {},
+    responseBytes: ByteArray? = null,
+    responseType: ContentType = ContentType.Application.Json,
     action: suspend (ItmoTransport) -> T,
 ): T {
     val bearer = "Bearer " + "test-only" // Synthetic sentinel, never a credential.
@@ -124,7 +127,9 @@ internal suspend fun <T> mockExchange(
             assertTrue(request.body is OutgoingContent.NoContent, "Request must not carry a body")
         }
         inspect(request)
-        respond(response, HttpStatusCode.fromValue(status), headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
+        val headers = headersOf(HttpHeaders.ContentType, responseType.toString())
+        if (responseBytes != null) respond(responseBytes, HttpStatusCode.fromValue(status), headers)
+        else respond(response, HttpStatusCode.fromValue(status), headers)
     }
     val client = HttpClient(engine) {
         expectSuccess = false
