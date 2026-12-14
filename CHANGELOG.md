@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.6.0 - 2026-12-14
+## 2.6.0 - 2026-12-15
 
 Room booking and the write side of requests.
 
