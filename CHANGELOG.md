@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `BookingRoomGroup.canBookUnconfirmed` is documented: in such a group another
+  person's booking that is not agreed does not occupy the room. It is not a
+  "no approval" flag.
+
 ## 2.6.0 - 2026-12-15
 
 Room booking and the write side of requests.

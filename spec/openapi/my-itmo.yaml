@@ -2806,6 +2806,9 @@ components:
           type: string
         can_book_unconfirmed:
           type: [boolean, "null"]
+          description: >-
+            Another person's booking that is not agreed (any status but 1) does not occupy the room in this
+            group, so the same time may still be requested. Not about approval.
     BookingRoomCategory:
       type: object
       required: [category_id, category_name]

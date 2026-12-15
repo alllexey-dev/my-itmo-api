@@ -14,7 +14,11 @@ public data class BookingRoomGroup(
     /** Group name, localized by `Accept-Language`. */
     @SerialName("group_name")
     public val groupName: String = "",
-    /** Observed `true` and `false`; probably whether a booking of this group needs no approval. Unconfirmed. */
+    /**
+     * Whether a time under another person's booking that is not agreed yet (any status but 1) may still be
+     * requested: such a booking does not occupy the room, and the staff choose between the requests. Says nothing
+     * about approval: a new booking is "sent" (status 2) in a group without the flag too.
+     */
     @SerialName("can_book_unconfirmed")
     public val canBookUnconfirmed: Boolean = false,
 )
