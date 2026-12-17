@@ -49,6 +49,7 @@
 | Период итогов | `dateFrom`, `dateTo` в `YYYY-MM-DD`; сайт вызывает либо без параметров, либо за последние 6 месяцев |
 | Выплата | `ScholarshipPayout`: `payment_date` (date-time), `payment.income[]` - что зачислено на счёт (`item_id`, `item_name`, `sum`, `account` - маскированный счёт, `comment`), `payment.income_details[]` - разбивка по видам начислений |
 | Период выплат | Сайт получает всю историю `income` без параметров; фильтровать по дате на клиенте |
+| Назначенные стипендии | `account`: `sum` и `payment_items[]` с `date_start`, `date_end`; форма только по коду сайта, живой ответ был пустым. Библиотека читает терпимо: всё необязательно, даты - дата или дата-время, `null` или не массив - пустой список |
 | Бюджетник | `edupayments/contracts` и `payments` возвращают пустой массив (схема допускает `null`); `availability` - `false` |
 | Оплата | `payments/pay` создаёт реальную платёжную сессию банка; `sum` - число из поля ввода, `contractId` из договора |
 
@@ -70,6 +71,8 @@
 | Метод | Ручка |
 |---|---|
 | `itmo.finances.getScholarshipTotals` | `GET /api/finances/scholarship/total` |
+| `itmo.finances.getScholarshipPayouts` | `GET /api/finances/scholarship/income` |
+| `itmo.finances.getScholarshipAssignments` | `GET /api/finances/scholarship/account` |
 | `itmo.finances.getTuitionAvailability` | `GET /api/finances/edupayments/availability` |
 | `itmo.finances.getTuitionContracts` | `GET /api/finances/edupayments/contracts` |
 | `itmo.finances.getTuitionPayments` | `GET /api/finances/edupayments/payments` |

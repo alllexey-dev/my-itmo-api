@@ -29,6 +29,8 @@ import dev.alllexey.itmoapi.myitmo.election.DisciplineSelectionValidation
 import dev.alllexey.itmoapi.myitmo.election.ElectionAvailability
 import dev.alllexey.itmoapi.myitmo.election.ElectionFlowChain
 import dev.alllexey.itmoapi.myitmo.election.FlowLimit
+import dev.alllexey.itmoapi.myitmo.finances.ScholarshipAssignmentListSerializer
+import dev.alllexey.itmoapi.myitmo.finances.ScholarshipPayout
 import dev.alllexey.itmoapi.myitmo.finances.ScholarshipTotal
 import dev.alllexey.itmoapi.myitmo.finances.TuitionContract
 import dev.alllexey.itmoapi.myitmo.finances.TuitionPaymentContract
@@ -137,6 +139,12 @@ class FixtureDecodeTest {
 
         for (name in listOf("totals", "empty", "error")) {
             put("finances/$name.json", ResultResponse.serializer(ListSerializer(ScholarshipTotal.serializer())))
+        }
+        for (name in listOf("payouts", "payouts-absence")) {
+            put("finances/$name.json", ResultResponse.serializer(ListSerializer(ScholarshipPayout.serializer())))
+        }
+        for (name in listOf("assignments", "assignments-tolerant", "assignments-object")) {
+            put("finances/$name.json", ResultResponse.serializer(ScholarshipAssignmentListSerializer))
         }
         for (name in listOf("tuition-available", "tuition-unavailable")) {
             put("finances/$name.json", ResultResponse.serializer(Boolean.serializer()))

@@ -1,0 +1,21 @@
+{
+  "error_code": 0,
+  "error_message": null,
+  "result": [
+    {
+      "payment_date": "2026-09-25",
+      "payment": {
+        "income": [
+          {
+            "item_id": 9001,
+            "item_name": "Синтетическая выплата",
+            "sum": 100
+          }
+        ]
+      }
+    },
+    {
+      "payment_date": "2026-08-24T21:00:00Z"
+    }
+  ]
+}
