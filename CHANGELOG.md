@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+- Election: `changeSelectedFlows` and `changeSelectedDisciplines` return
+  `ChangeResult` instead of `Unit`: the flows selected after the write
+  (`order/change`) or assigned by the server for the new disciplines
+  (`order/`). The result is read field by field and never fails the call: a
+  null or unexpected `result` gives `ChangeResult.flows == null`, which differs
+  from an empty list. `BlockingElection` returns the same.
+- Election: `ChangeResult.flows` is `List<Long>?` (was `List<Long>` defaulting
+  to empty).
+- Election: when the elective flows meet, before enrollment.
+  `getFlowTimeline(flowId)` gives the weeks a flow has lessons (the Monday of
+  each week), `getCombinedSchedule(flowIds, dateStart, dateEnd)` the lessons of
+  a set of flows in a date range with time, room and teacher
+  (`ElectionScheduleLesson`), `getFlowIntersections(flowIds)` the server's
+  clashes between a set of flows over the semester (`FlowIntersection`).
+  `BlockingElection` mirrors them, with `java.time.LocalDate` dates.
+- Election: `getFlowGroupLimits()` returns the capacity of each discipline card
+  by `groupFlow`, in the same `FlowLimit` shape as `getFlowLimits()`.
+
 ## 2.8.0 - 2026-12-17
 
 Scholarship payouts and assigned scholarships.

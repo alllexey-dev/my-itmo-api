@@ -1,0 +1,16 @@
+{
+  "error_code": 0,
+  "error_message": null,
+  "result": {
+    "00a /+&?": {
+      "limitMax": 120,
+      "occupied": 45,
+      "free": 75
+    },
+    "000b==": {
+      "limitMax": 30,
+      "occupied": 30,
+      "free": 0
+    }
+  }
+}

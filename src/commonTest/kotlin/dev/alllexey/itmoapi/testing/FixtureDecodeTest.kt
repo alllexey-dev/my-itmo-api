@@ -28,6 +28,8 @@ import dev.alllexey.itmoapi.myitmo.election.ChangeResult
 import dev.alllexey.itmoapi.myitmo.election.DisciplineSelectionValidation
 import dev.alllexey.itmoapi.myitmo.election.ElectionAvailability
 import dev.alllexey.itmoapi.myitmo.election.ElectionFlowChain
+import dev.alllexey.itmoapi.myitmo.election.ElectionScheduleLesson
+import dev.alllexey.itmoapi.myitmo.election.FlowIntersection
 import dev.alllexey.itmoapi.myitmo.election.FlowLimit
 import dev.alllexey.itmoapi.myitmo.finances.ScholarshipAssignmentListSerializer
 import dev.alllexey.itmoapi.myitmo.finances.ScholarshipPayout
@@ -69,6 +71,7 @@ import dev.alllexey.itmoapi.myitmo.studyplan.StudyPlan
 import dev.alllexey.itmoapi.myitmo.studyplan.StudyPlanPrograms
 import dev.alllexey.itmoapi.myitmo.system.DashboardItem
 import dev.alllexey.itmoapi.myitmo.system.MenuResponse
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
@@ -127,15 +130,20 @@ class FixtureDecodeTest {
             put("election/$name.json", ResultResponse.serializer(ListSerializer(AvailableDiscipline.serializer())))
         }
         put("election/validation.json", ResultResponse.serializer(DisciplineSelectionValidation.serializer()))
-        for (name in listOf("limits", "empty-limits")) {
+        for (name in listOf("limits", "empty-limits", "flow-group-limits")) {
             put("election/$name.json", ResultResponse.serializer(MapSerializer(String.serializer(), FlowLimit.serializer())))
         }
         put("election/chains.json", ResultResponse.serializer(ListSerializer(ElectionFlowChain.serializer())))
         put("election/chosen.json", ResultResponse.serializer(ListSerializer(Long.serializer())))
-        for (name in listOf("change-flows", "change-disciplines", "clear", "order-object", "order-array", "order-scalar", "error")) {
+        put("election/flow-timeline.json", ResultResponse.serializer(ListSerializer(LocalDate.serializer())))
+        put("election/intersections.json", ResultResponse.serializer(ListSerializer(FlowIntersection.serializer())))
+        put("election/combined.json", ResultResponse.serializer(ListSerializer(ElectionScheduleLesson.serializer())))
+        for (name in listOf("change-unreadable-flows", "clear", "order-object", "order-array", "order-scalar", "error")) {
             put("election/$name.json", untyped)
         }
-        put("election/change-absent.json", ResultResponse.serializer(ChangeResult.serializer()))
+        for (name in listOf("change-flows", "change-disciplines", "change-absent")) {
+            put("election/$name.json", ResultResponse.serializer(ChangeResult.serializer()))
+        }
 
         for (name in listOf("totals", "empty", "error")) {
             put("finances/$name.json", ResultResponse.serializer(ListSerializer(ScholarshipTotal.serializer())))

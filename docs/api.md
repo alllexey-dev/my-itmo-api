@@ -93,12 +93,16 @@
 | `election.getElectionAvailability()` | `ElectionAvailability`: состояние кампании и даты | `GET /api/election/students/availability` |
 | `election.getAvailableDisciplines()` | `List<AvailableDiscipline>` | `GET /api/election/students/available_disciplines` |
 | `election.validateSelectedDisciplines(groupFlowIds)` | `DisciplineSelectionValidation`: проверка набора, ничего не сохраняет | `POST /api/election/students/group_flow_available_disciplines` |
-| `election.changeSelectedDisciplines(groupFlowIds)` | Ничего. Заменяет весь выбранный набор дисциплин | `POST /api/election/students/order/` |
+| `election.changeSelectedDisciplines(groupFlowIds)` | `ChangeResult`: `flows` - потоки, назначенные сервером для нового набора; `null`, если списка в ответе нет. Заменяет весь выбранный набор дисциплин | `POST /api/election/students/order/` |
 | `election.getOrderedFlowChains()` | `List<ElectionFlowChain>`: выбранные дисциплины и дерево их потоков | `GET /api/election/students/ordered_flow_chains` |
 | `election.getFlowLimits()` | `Map<String, FlowLimit>`: заполненность потоков | `GET /api/election/students/limits/flows` |
+| `election.getFlowGroupLimits()` | `Map<String, FlowLimit>`: заполненность карточек дисциплин, ключ - `groupFlow` | `GET /api/election/students/limits/flow_groups` |
 | `election.getChosenFlows()` | `List<Long>`: выбранные потоки | `GET /api/election/students/chosen_flows` |
-| `election.changeSelectedFlows(flowIds)` | Ничего. Заменяет весь выбранный набор потоков | `POST /api/election/students/order/change` |
+| `election.changeSelectedFlows(flowIds)` | `ChangeResult`: `status`, `name` и `flows` - выбранные потоки после записи; `null`, если списка в ответе нет. Заменяет весь выбранный набор потоков | `POST /api/election/students/order/change` |
 | `election.clearAllSelectedFlows()` | Ничего. Сбрасывает выбор потоков | `POST /api/election/students/order/clear` |
+| `election.getFlowTimeline(flowId)` | `List<LocalDate>`: недели, в которые у потока есть занятия; каждая дата - понедельник недели, порядок серверный | `GET /api/election/students/schedule/flows/{flowId}/timeline` |
+| `election.getFlowIntersections(flowIds)` | `List<FlowIntersection>`: пересечения занятий переданных потоков за весь семестр, по одному на каждую пару совпавших занятий; пустой список - пересечений нет | `POST /api/election/students/schedule/flows/intersections` |
+| `election.getCombinedSchedule(flowIds, dateStart, dateEnd)` | `List<ElectionScheduleLesson>`: занятия переданных потоков за период - время, аудитория, корпус, преподаватель | `POST /api/election/students/schedule/combined?date_start&date_end` |
 
 ## Финансы: `itmo.finances`
 
