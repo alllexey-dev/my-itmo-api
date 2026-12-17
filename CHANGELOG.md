@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- Finances: `getScholarshipPayouts()` (`GET /api/finances/scholarship/income`)
+  returns the whole payout history as `ScholarshipPayout`: the payment date as
+  a Moscow `LocalDate` and `ScholarshipPayment` with the credited amounts
+  (`income`) and their breakdown by accrual kind (`incomeDetails`), both
+  `ScholarshipPayoutItem` with the sum in rubles and the server-masked account
+  (`maskedAccount`, hidden from `toString()`).
+- Finances: `getScholarshipAssignments()` (`GET /api/finances/scholarship/account`)
+  returns the assigned scholarships as `ScholarshipAssignment` (`sum`,
+  `paymentItems` of `ScholarshipAssignmentPeriod` with `dateStart` and
+  `dateEnd`). The shape is known only from the site's code, not from a live
+  non-empty answer, so it is read tolerantly: missing or unreadable values are
+  null or empty, and a null or non-array result is an empty list.
+
 ## 2.7.0 - 2026-12-17
 
 Files and repeatable blocks in requests.

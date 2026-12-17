@@ -17,6 +17,14 @@ public class BlockingFinances internal constructor(private val api: FinancesApi)
     public fun getScholarshipTotals(dateFrom: LocalDate? = null, dateTo: LocalDate? = null): List<ScholarshipTotal> =
         runBlocking { api.getScholarshipTotals(dateFrom?.toKotlinLocalDate(), dateTo?.toKotlinLocalDate()) }
 
+    /** Blocking [FinancesApi.getScholarshipPayouts]. */
+    @Throws(MyItmoException::class)
+    public fun getScholarshipPayouts(): List<ScholarshipPayout> = runBlocking { api.getScholarshipPayouts() }
+
+    /** Blocking [FinancesApi.getScholarshipAssignments]. */
+    @Throws(MyItmoException::class)
+    public fun getScholarshipAssignments(): List<ScholarshipAssignment> = runBlocking { api.getScholarshipAssignments() }
+
     /** Blocking [FinancesApi.getTuitionAvailability]. */
     @Throws(MyItmoException::class)
     public fun getTuitionAvailability(): Boolean = runBlocking { api.getTuitionAvailability() }

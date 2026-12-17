@@ -1,0 +1,28 @@
+{
+  "error_code": 0,
+  "error_message": null,
+  "result": [
+    {},
+    "not an object",
+    {
+      "sum": null,
+      "payment_items": null
+    },
+    {
+      "sum": "1500.25",
+      "payment_items": [
+        "not an object",
+        {
+          "date_start": 1788000000000,
+          "date_end": "не дата"
+        },
+        {}
+      ]
+    },
+    {
+      "sum": {
+        "unexpected": true
+      }
+    }
+  ]
+}

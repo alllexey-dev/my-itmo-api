@@ -1386,6 +1386,13 @@ paths:
                               type: array
                               items:
                                 type: object
+                                properties:
+                                  date_start:
+                                    type: string
+                                    description: Known only from the site's code; date or date-time format not observed
+                                  date_end:
+                                    type: string
+                                    description: Known only from the site's code; date or date-time format not observed
         default:
           $ref: "#/components/responses/Error"
   /api/finances/edupayments/availability:

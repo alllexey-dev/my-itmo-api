@@ -16,6 +16,22 @@ public interface FinancesApi {
     @Throws(MyItmoException::class, CancellationException::class)
     public suspend fun getScholarshipTotals(dateFrom: LocalDate? = null, dateTo: LocalDate? = null): List<ScholarshipTotal>
 
+    /** GET /api/finances/scholarship/income; scholarship and other payouts, one entry per payment date, each with
+     * the amounts credited to the bank account and their breakdown by accrual kind. The server takes no
+     * parameters and returns the whole history, as the site requests it: filter by [ScholarshipPayout.paymentDate]
+     * on the client. A student with no payouts gets an empty list.
+     */
+    @Throws(MyItmoException::class, CancellationException::class)
+    public suspend fun getScholarshipPayouts(): List<ScholarshipPayout>
+
+    /** GET /api/finances/scholarship/account; assigned scholarships with their amounts and payment periods.
+     * The shape is known only from the my.itmo site's code; the only live answer seen was an empty list. Read
+     * tolerantly: unknown keys are ignored, missing or unreadable fields are null or empty, entries that are not
+     * objects or do not decode are skipped, and a null or non-array result is an empty list.
+     */
+    @Throws(MyItmoException::class, CancellationException::class)
+    public suspend fun getScholarshipAssignments(): List<ScholarshipAssignment>
+
     /** GET /api/finances/edupayments/availability; whether the student has paid-education (tuition) agreements;
      * false for state-funded students. Read-only: the payment session call is deliberately not exposed.
      */
@@ -42,6 +58,14 @@ internal class FinancesApiImpl(private val transport: ItmoTransport) : FinancesA
         if (dateFrom != null) parameter("dateFrom", dateFrom.toQueryValue())
         if (dateTo != null) parameter("dateTo", dateTo.toQueryValue())
     }
+
+    override suspend fun getScholarshipPayouts(): List<ScholarshipPayout> = transport.result(
+        ListSerializer(ScholarshipPayout.serializer()), HttpMethod.Get, "api/finances/scholarship/income",
+    )
+
+    override suspend fun getScholarshipAssignments(): List<ScholarshipAssignment> = transport.resultOrNull(
+        ScholarshipAssignmentListSerializer, HttpMethod.Get, "api/finances/scholarship/account",
+    ).orEmpty()
 
     override suspend fun getTuitionAvailability(): Boolean = transport.result(
         Boolean.serializer(), HttpMethod.Get, "api/finances/edupayments/availability",

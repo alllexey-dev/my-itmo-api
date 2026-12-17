@@ -1,0 +1,51 @@
+{
+  "error_code": 0,
+  "error_message": null,
+  "result": [
+    {
+      "payment_date": "2026-11-25T00:00:00+03:00",
+      "payment": {
+        "income": [
+          {
+            "item_id": 9001,
+            "item_name": "Синтетическая выплата",
+            "sum": 4321.5,
+            "account": "40817*********0000",
+            "comment": "Синтетический комментарий"
+          }
+        ],
+        "income_details": [
+          {
+            "item_id": 9101,
+            "item_name": "Синтетическая академическая стипендия",
+            "sum": 3000,
+            "account": null,
+            "comment": null
+          },
+          {
+            "item_id": 9102,
+            "item_name": "Синтетическая надбавка",
+            "sum": 1321.5,
+            "account": null,
+            "comment": null
+          }
+        ]
+      }
+    },
+    {
+      "payment_date": "2026-10-26T00:00:00",
+      "payment": {
+        "income": [
+          {
+            "item_id": 9001,
+            "item_name": "Синтетическая выплата",
+            "sum": 3000,
+            "account": "40817*********0000",
+            "comment": null
+          }
+        ],
+        "income_details": []
+      }
+    }
+  ]
+}

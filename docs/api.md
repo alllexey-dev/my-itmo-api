@@ -105,6 +105,8 @@
 | Метод | Возвращает | Запрос |
 |---|---|---|
 | `finances.getScholarshipTotals(dateFrom = null, dateTo = null)` | `List<ScholarshipTotal>`: суммы выплат по категориям, в рублях | `GET /api/finances/scholarship/total` |
+| `finances.getScholarshipPayouts()` | `List<ScholarshipPayout>`: выплаты по датам, вся история; что зачислено на счёт (`income`, счёт замаскирован) и разбивка по видам (`incomeDetails`), в рублях. Фильтр по дате - на клиенте | `GET /api/finances/scholarship/income` |
+| `finances.getScholarshipAssignments()` | `List<ScholarshipAssignment>`: назначенные стипендии, сумма и периоды выплаты. Форма известна только по коду сайта, читается терпимо; пустой или `null` ответ - пустой список | `GET /api/finances/scholarship/account` |
 | `finances.getTuitionAvailability()` | `Boolean`: есть ли договоры на платное обучение | `GET /api/finances/edupayments/availability` |
 | `finances.getTuitionContracts()` | `List<TuitionContract>`; у бюджетников пусто | `GET /api/finances/edupayments/contracts` |
 | `finances.getTuitionPayments()` | `List<TuitionPaymentContract>`: договоры с балансом и графиком платежей; у бюджетников пусто | `GET /api/finances/edupayments/payments` |
