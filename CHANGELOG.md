@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 2.9.0 - 2026-12-17
+
+Election write results and the timetable of elective flows.
 
 - Election: `changeSelectedFlows` and `changeSelectedDisciplines` return
   `ChangeResult` instead of `Unit`: the flows selected after the write
