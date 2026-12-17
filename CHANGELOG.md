@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 2.8.0 - 2026-12-17
+
+Scholarship payouts and assigned scholarships.
 
 - Finances: `getScholarshipPayouts()` (`GET /api/finances/scholarship/income`)
   returns the whole payout history as `ScholarshipPayout`: the payment date as
