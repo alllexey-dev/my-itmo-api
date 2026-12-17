@@ -1,0 +1,44 @@
+{
+  "error_code": 0,
+  "error_message": null,
+  "result": {
+    "template_name": "Synthetic statement with blocks",
+    "template_description": "",
+    "template_files": [{"file_id": 601, "file_name": "synthetic-form.docx"}],
+    "responsible_units": [],
+    "unique_flag": false,
+    "user_can_apply_now": true,
+    "user_cannot_apply_now_reason": null,
+    "fields_data": [
+      {
+        "field_id": 21, "field_name": "Synthetic level", "field_type": "dictionary",
+        "required_field_flag": true, "show_condition_flag": true,
+        "dictionary_id": 401, "dependent_field_id": null, "multiple_choice": false,
+        "default_value": null, "init_dictionary": null, "field_note": null
+      },
+      {
+        "field_id": 22, "field_name": "Synthetic scan", "field_type": "file",
+        "required_field_flag": true, "show_condition_flag": true,
+        "field_note": "Synthetic hint: pdf up to 1 MB"
+      },
+      {
+        "field_id": 23, "field_name": "Synthetic achievement", "field_type": "multiple_field",
+        "required_field_flag": false, "show_condition_flag": true,
+        "multiple_field_max_block": 3,
+        "multiple_field_data": [
+          {"name": "Synthetic title", "type": "text", "required": true, "notice": "Synthetic notice", "size": "S", "dictionary": null, "dependsId": null},
+          {"name": "Synthetic points", "type": "number", "required": 0, "notice": null, "size": null},
+          {"name": "Synthetic day", "type": "date", "required": "1"},
+          {"name": "Synthetic kind", "type": "dictionary", "required": true, "dictionary": 402, "dependsId": 21},
+          {"name": "Synthetic proof", "type": "file", "required": false},
+          {"name": "Synthetic future", "type": "synthetic_sub_kind"}
+        ]
+      },
+      {
+        "field_id": 24, "field_name": "Synthetic unlimited block", "field_type": "multiple_field",
+        "multiple_field_max_block": null,
+        "multiple_field_data": [{"name": "Synthetic line", "type": "text", "required": false}]
+      }
+    ]
+  }
+}

@@ -3109,6 +3109,57 @@ paths:
                 format: binary
         default:
           $ref: "#/components/responses/Error"
+  /api/requests/file/{fileId}:
+    get:
+      operationId: downloadRequestTemplateFile
+      tags:
+        - requests
+      summary: A file attached to a request template (template_files[].file_id)
+      description: |
+        Modelled from the portal code; never called live, the content type is unknown. An unknown id is
+        reported to answer HTTP 200 with an empty body.
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: [integer, string]
+      responses:
+        "200":
+          description: File
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "#/components/responses/Error"
+  /api/requests/files/my/{data}:
+    get:
+      operationId: downloadMyRequestFile
+      tags:
+        - requests
+      summary: The file attached to a `file` field of a filed request (entered_fields[].data)
+      description: |
+        Modelled from the portal code; never called live. A `file` field seen live (2026-12-14) had no
+        `data`; the portal offers the download only when `data` is present and reads the answer as a blob.
+        An unknown value is reported to answer HTTP 200 with an empty body.
+      parameters:
+        - name: data
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: File
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "#/components/responses/Error"
 components:
   securitySchemes:
     itmoId:

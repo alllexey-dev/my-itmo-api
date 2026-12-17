@@ -1,15 +1,18 @@
 package dev.alllexey.itmoapi.myitmo.requests
 
+import dev.alllexey.itmoapi.core.ItmoApiJson
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.format.char
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 
 /** Current value of one form field for [RequestsApi.updateRequestForm] and [RequestsApi.submitRequest].
- * Build it with the companion functions ([text], [date], [dateTime], [options], [initial], [empty]) so the
- * value is encoded as the server expects; the constructor takes an already encoded value.
- * `file` and `multiple_field` fields have no builder: their value format for submitting is not known.
+ * Build it with the companion functions ([text], [date], [dateTime], [options], [file], [blocks], [initial],
+ * [empty]) so the value is encoded as the server expects; the constructor takes an already encoded value.
+ * The `file` and `multiple_field` encodings are known only from the site's code, not from a live call.
  */
 public data class RequestFormValue(
     /** [RequestField.fieldId]. */
@@ -17,7 +20,8 @@ public data class RequestFormValue(
     /** [RequestField.fieldType] as the server sent it. */
     public val fieldType: String,
     /** Encoded value: an option id for a dictionary (comma-joined for multiple choice), `DD.MM.YYYY` for
-     * a date, `DD.MM.YYYY HH:mm` for a date-time, plain text otherwise; "" for an empty field.
+     * a date, `DD.MM.YYYY HH:mm` for a date-time, the uploaded name for a file, a JSON array of blocks for a
+     * `multiple_field`, plain text otherwise; "" for an empty field.
      */
     public val value: String,
 ) {
@@ -53,16 +57,67 @@ public data class RequestFormValue(
         public fun option(field: RequestField, option: RequestOption): RequestFormValue =
             options(field, listOf(option.id))
 
+        /** The value of a `file` field: [uploadedName], the name [RequestsApi.uploadRequestFile] returned
+         * ([RequestUploadedFile.name]); "" leaves the field empty. One file per field, as on the site.
+         * Known only from the site's code.
+         */
+        public fun file(field: RequestField, uploadedName: String): RequestFormValue {
+            require(field.kind == RequestFieldKind.FILE) { "Field ${field.fieldId} is not a file field" }
+            return RequestFormValue(field.fieldId, field.fieldType, uploadedName)
+        }
+
+        /** The value of a `multiple_field`: [blocks] encoded as the JSON text the site sends, an array of blocks,
+         * each an array of sub-values as strings in [RequestField.multipleFieldData] order. Sub-values: `text` and
+         * `number` as typed, `date` as `DD.MM.YYYY` ([dateText]), `dictionary` the [RequestOption.id], `file` the
+         * name [RequestsApi.uploadRequestFile] returned; "" for an empty one.
+         *
+         * When [RequestField.multipleFieldData] is known, every block must hold one value per sub-field; the
+         * number of blocks must be 1 or more and at most [RequestField.multipleFieldMaxBlock]. The site always
+         * sends at least one block, of empty strings for an untouched field ([empty]).
+         * Known only from the site's code.
+         */
+        public fun blocks(field: RequestField, blocks: List<List<String>>): RequestFormValue {
+            require(field.kind == RequestFieldKind.MULTIPLE_FIELD) { "Field ${field.fieldId} is not a multiple field" }
+            require(blocks.isNotEmpty()) { "Field ${field.fieldId} needs at least one block" }
+            field.multipleFieldMaxBlock?.let { max ->
+                require(blocks.size <= max) { "Field ${field.fieldId} takes at most $max blocks" }
+            }
+            val width = field.multipleFieldData.size
+            if (width > 0) {
+                require(blocks.all { it.size == width }) { "Every block of field ${field.fieldId} holds $width values" }
+            }
+            return RequestFormValue(field.fieldId, field.fieldType, ItmoApiJson.encodeToString(BLOCKS, blocks))
+        }
+
+        /** [date] as `DD.MM.YYYY`, the format of `date` sub-values in [blocks]. */
+        public fun dateText(date: LocalDate): String = DATE_FORMAT.format(date)
+
         /** The value the form starts with, as the site builds it: [RequestField.initDictionary] id for a
-         * dictionary, [RequestField.defaultValue] otherwise. Works for every kind.
+         * dictionary, one block of empty sub-values for a `multiple_field` (as [empty]),
+         * [RequestField.defaultValue] otherwise. Works for every kind.
          */
         public fun initial(field: RequestField): RequestFormValue {
-            val value = if (field.kind == RequestFieldKind.DICTIONARY) field.initDictionary?.id.orEmpty() else field.defaultValue
+            val value = when (field.kind) {
+                RequestFieldKind.DICTIONARY -> field.initDictionary?.id.orEmpty()
+                RequestFieldKind.MULTIPLE_FIELD -> emptyBlocks(field)
+                else -> field.defaultValue
+            }
             return RequestFormValue(field.fieldId, field.fieldType, value)
         }
 
-        /** An empty field: "". Works for every kind. */
-        public fun empty(field: RequestField): RequestFormValue = RequestFormValue(field.fieldId, field.fieldType, "")
+        /** An empty field: "". A `multiple_field` gets what the site sends for an untouched one: one block of
+         * "" per sub-field, for example `[["",""]]` (`[[]]` when [RequestField.multipleFieldData] is empty).
+         * Works for every kind.
+         */
+        public fun empty(field: RequestField): RequestFormValue {
+            val value = if (field.kind == RequestFieldKind.MULTIPLE_FIELD) emptyBlocks(field) else ""
+            return RequestFormValue(field.fieldId, field.fieldType, value)
+        }
+
+        private fun emptyBlocks(field: RequestField): String =
+            ItmoApiJson.encodeToString(BLOCKS, listOf(List(field.multipleFieldData.size) { "" }))
+
+        private val BLOCKS = ListSerializer(ListSerializer(String.serializer()))
 
         private val TEXT_KINDS = setOf(RequestFieldKind.TEXT, RequestFieldKind.NUMBER, RequestFieldKind.UNKNOWN)
 

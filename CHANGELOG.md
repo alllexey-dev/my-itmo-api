@@ -5,6 +5,27 @@
 - `BookingRoomGroup.canBookUnconfirmed` is documented: in such a group another
   person's booking that is not agreed does not occupy the room. It is not a
   "no approval" flag.
+- Requests: every v1 template can be filed. `requests.uploadRequestFile(bytes,
+  fileName, contentType)` stores a file (`POST /api/requests/upload`, multipart
+  part `file`) and returns `RequestUploadedFile`; `RequestFormValue.file` puts
+  its name into a `file` field. `RequestField.multipleFieldData`
+  (`RequestSubField`, `RequestSubFieldKind`) and `multipleFieldMaxBlock`
+  describe `multiple_field` blocks, and `RequestFormValue.blocks` encodes them
+  as the JSON text the site sends; `RequestFormValue.dateText` formats a date
+  sub-value. `RequestFormValue.empty` and `initial` now give a `multiple_field`
+  one block of empty sub-values, as the site sends, instead of "".
+- Requests: `RequestFieldError.blockErrors` (`RequestBlockError`: block and
+  sub-field numbers) keeps `error_info.obj_list`; an unexpected shape of it is
+  read as an empty list.
+- Requests: `downloadRequestTemplateFile(fileId)` (`GET /api/requests/file/{id}`)
+  for `RequestTemplate.templateFiles`, and `downloadMyRequestFile(data)`
+  (`GET /api/requests/files/my/{data}`) for a `file` field of a filed request;
+  `RequestEnteredField.fileName` and `multipleData` (`RequestEnteredBlocks`).
+- Requests: `getRequestFormsV2()` lists the v2 forms by category
+  (`RequestV2Category`, `RequestV2Form` with `alias`); their SurveyJS schema and
+  filing are not modelled.
+- Everything in the four entries above except the v2 list is known only from
+  the site's code, not from a live call.
 
 ## 2.6.0 - 2026-12-15
 

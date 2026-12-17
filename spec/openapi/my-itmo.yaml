@@ -1541,7 +1541,10 @@ paths:
       description: |
         Value encoding by field type: dictionary - option id (comma-joined for multiple choice);
         date - DD.MM.YYYY; date_time - DD.MM.YYYY HH:mm; other - plain string. Values of hidden fields
-        are not sent. The value format of `file` and `multiple_field` fields was never studied.
+        are not sent. From the portal code, not used live: `file` - the `result.name` of
+        POST /api/requests/upload; `multiple_field` - a JSON string of an array of blocks, each an array
+        of sub-values in `multiple_field_data` order (dictionary - option id, date - DD.MM.YYYY, file -
+        uploaded name), for example `[["A","05.03.2026","31",""]]`.
         Validation errors come back as HTTP 400 with `error_code` 112 and `result.error_list` (checked
         live 2026-12-14: empty required fields, nothing was filed).
       requestBody:
@@ -1613,9 +1616,62 @@ paths:
                                       type: string
                                       description: Localized reason, for example "Заполните поле"
                                     obj_list:
-                                      description: Seen null; type when present unknown
+                                      type: [array, "null"]
+                                      description: |
+                                        Seen null live. In the portal code, errors of the blocks of a
+                                        `multiple_field` (1-based numbers; field_number null for a whole
+                                        block), shown instead of `text`.
+                                      items:
+                                        type: object
+                                        properties:
+                                          part_number:
+                                            type: [integer, "null"]
+                                          field_number:
+                                            type: [integer, "null"]
+                                          error_text:
+                                            type: [string, "null"]
                           error:
                             description: Seen null; type when present unknown
+        default:
+          $ref: "#/components/responses/Error"
+  /api/requests/upload:
+    post:
+      operationId: uploadRequestFile
+      tags: [requests]
+      summary: Store a file for a `file` field of a request form (files no request)
+      description: |
+        Modelled from the portal code; never called live, the response beyond `result.name` is unknown.
+        One part `file` with the browser's file name and type; nothing binds it to a template or field.
+        The `result.name` is the value of a `file` field (or of a file sub-value of a `multiple_field`)
+        in form_update and send. Server size and type limits are unknown; templates state them in
+        `field_note`.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Stored (response never observed)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ResultResponse"
+                  - type: object
+                    properties:
+                      result:
+                        type: [object, "null"]
+                        properties:
+                          name:
+                            type: string
+                            description: Server name of the stored file
         default:
           $ref: "#/components/responses/Error"
   /api/requests/my/{requestId}:
@@ -3055,6 +3111,42 @@ components:
             - type: "null"
         field_note:
           type: [string, "null"]
+        multiple_field_data:
+          type: [array, "null"]
+          description: |
+            Sub-fields of a `multiple_field`, in the order of the values of a block. Modelled from the
+            portal code; not seen live.
+          items:
+            $ref: "#/components/schemas/RequestSubField"
+        multiple_field_max_block:
+          type: [integer, "null"]
+          description: |
+            Most blocks of a `multiple_field`; null for no limit. Modelled from the portal code; not seen live.
+    RequestSubField:
+      type: object
+      description: A sub-field of a `multiple_field`. Modelled from the portal code; not seen live.
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          description: text, number, date, dictionary or file; the portal renders no input for other types
+        required:
+          type: [boolean, "null"]
+        notice:
+          type: [string, "null"]
+          description: Hint shown under the sub-field
+        size:
+          type: [string, "null"]
+          description: S makes a narrow input; a text sub-field with a size is one line
+        dictionary:
+          type: [integer, "null"]
+          description: Dictionary id for GET /api/requests/dict/{dictionaryId}
+        dependsId:
+          type: [integer, "null"]
+          description: |
+            Top-level field whose value goes as `dep` to this sub-field's dictionary; `field` is the
+            `multiple_field`'s own id
     RequestDetails:
       type: object
       required: [request_id]
@@ -3085,7 +3177,30 @@ components:
                 type: string
               data:
                 type: [string, "null"]
-                description: Entered value as display text; absent for a `file` field (seen live 2026-12-14)
+                description: |
+                  Entered value as display text; absent for a `file` field (seen live 2026-12-14). In the
+                  portal code a `file` field carries here the stored file, downloaded with
+                  `GET /api/requests/files/my/{data}`.
+              file_name:
+                type: [string, "null"]
+                description: File name of a `file` field. Modelled from the portal code; not seen live.
+              multiple_data:
+                type: [object, "null"]
+                description: Blocks of a `multiple_field`. Modelled from the portal code; not seen live.
+                properties:
+                  headers:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                  values:
+                    type: array
+                    description: Blocks, each a list of values by header position; the portal skips null
+                    items:
+                      type: array
+                      items: {}
         print_files:
           type: [array, "null"]
           items:
