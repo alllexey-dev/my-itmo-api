@@ -1,0 +1,34 @@
+{
+  "error_code": 0,
+  "error_message": null,
+  "result": [
+    {
+      "flowId": 101,
+      "disciplineId": 22,
+      "disciplineName": "Synthetic Discipline ",
+      "timeStart": "2026-02-04T09:50:00+03:00",
+      "timeEnd": "2026-02-04T11:20:00+03:00",
+      "workTypeId": 1,
+      "roomId": 501,
+      "roomName": "1001",
+      "buildingId": 13,
+      "buildingName": "Synthetic street, 1",
+      "teacherId": 900001,
+      "teacherFio": "Synthetic Teacher"
+    },
+    {
+      "flowId": 102,
+      "disciplineId": 22,
+      "disciplineName": "Synthetic Discipline ",
+      "timeStart": "2026-02-09T08:10:00+03:00",
+      "timeEnd": "2026-02-09T09:40:00+03:00",
+      "workTypeId": 3,
+      "roomId": 0,
+      "roomName": "",
+      "buildingId": 0,
+      "buildingName": "",
+      "teacherId": 0,
+      "teacherFio": ""
+    }
+  ]
+}

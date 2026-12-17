@@ -1,0 +1,12 @@
+{
+  "error_code": 0,
+  "error_message": null,
+  "result": {
+    "status": "1",
+    "name": 1,
+    "flows": [
+      101,
+      "synthetic"
+    ]
+  }
+}

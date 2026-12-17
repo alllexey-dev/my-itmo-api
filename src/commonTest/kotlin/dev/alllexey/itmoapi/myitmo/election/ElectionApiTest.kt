@@ -5,6 +5,7 @@ import dev.alllexey.itmoapi.core.*
 import dev.alllexey.itmoapi.testing.fixture
 import io.ktor.http.HttpMethod
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.*
 import kotlin.test.*
 import kotlin.time.Instant
@@ -106,32 +107,132 @@ class ElectionApiTest {
     }
 
     @Test
-    fun orderChangeAndDisciplineSelectionPostExactJsonArrays() = runTest {
-        mockExchange("/api/election/students/order/change", fixture("election/change-flows.json"),
+    fun orderChangeAndDisciplineSelectionPostExactJsonArraysAndReturnTheResultingFlows() = runTest {
+        val flows = mockExchange("/api/election/students/order/change", fixture("election/change-flows.json"),
             method = HttpMethod.Post, body = "[101,102,101]") {
             ElectionApiImpl(it).changeSelectedFlows(listOf(101, 102, 101))
         }
-        mockExchange("/api/election/students/order/", fixture("election/change-disciplines.json"),
+        assertEquals(ChangeResult(1, "Synthetic flow", listOf(101L, 102L)), flows)
+        val disciplines = mockExchange("/api/election/students/order/", fixture("election/change-disciplines.json"),
             method = HttpMethod.Post, body = "[\"00a /+&?\",\"000b\"]") {
             ElectionApiImpl(it).changeSelectedDisciplines(listOf("00a /+&?", "000b"))
+        }
+        assertEquals(ChangeResult(null, null, listOf(201L, 202L)), disciplines)
+    }
+
+    @Test
+    fun anEmptyFlowListStaysEmptyAndDiffersFromNoList() = runTest {
+        for (operation in listOf("change", "")) {
+            val result = mockExchange("/api/election/students/order/$operation", fixture("election/change-absent.json"),
+                method = HttpMethod.Post, body = "[]") {
+                val api = ElectionApiImpl(it)
+                if (operation == "change") api.changeSelectedFlows(emptyList()) else api.changeSelectedDisciplines(emptyList())
+            }
+            assertEquals(emptyList(), result.flows)
         }
     }
 
     @Test
-    fun allOrderPostsAcceptArbitraryObjectsArraysScalarsAndNullWithoutBodyOnClear() = runTest {
-        for (case in listOf("order-object", "order-array", "order-scalar", "clear")) {
-            for (operation in listOf("change", "clear", "")) {
-                mockExchange("/api/election/students/order/$operation", fixture("election/$case.json"),
-                    method = HttpMethod.Post, body = if (operation == "clear") null else "[]") {
+    fun changeWritesReturnNoFlowListForNullOrUnexpectedResultsWithoutThrowing() = runTest {
+        val expected = mapOf(
+            "clear" to ChangeResult(),
+            "order-object" to ChangeResult(),
+            "order-array" to ChangeResult(),
+            "order-scalar" to ChangeResult(),
+            "change-unreadable-flows" to ChangeResult(),
+        )
+        for ((case, result) in expected) {
+            for (operation in listOf("change", "")) {
+                val actual = mockExchange("/api/election/students/order/$operation", fixture("election/$case.json"),
+                    method = HttpMethod.Post, body = "[]") {
                     val api = ElectionApiImpl(it)
-                    when (operation) {
-                        "change" -> api.changeSelectedFlows(emptyList())
-                        "clear" -> api.clearAllSelectedFlows()
-                        else -> api.changeSelectedDisciplines(emptyList())
-                    }
+                    if (operation == "change") api.changeSelectedFlows(emptyList()) else api.changeSelectedDisciplines(emptyList())
                 }
+                assertEquals(result, actual, "$case on order/$operation")
+                assertNull(actual.flows)
             }
         }
+    }
+
+    @Test
+    fun clearAcceptsArbitraryObjectsArraysScalarsAndNullWithoutBody() = runTest {
+        for (case in listOf("order-object", "order-array", "order-scalar", "clear")) {
+            mockExchange("/api/election/students/order/clear", fixture("election/$case.json"), method = HttpMethod.Post, body = null) {
+                ElectionApiImpl(it).clearAllSelectedFlows()
+            }
+        }
+    }
+
+    @Test
+    fun flowGroupLimitsKeepGroupFlowKeysAndCapacities() = runTest {
+        val limits = mockExchange("/api/election/students/limits/flow_groups", fixture("election/flow-group-limits.json")) {
+            ElectionApiImpl(it).getFlowGroupLimits()
+        }
+        assertEquals(setOf("00a /+&?", "000b=="), limits.keys)
+        assertEquals(FlowLimit(120, 45, 75), limits.getValue("00a /+&?"))
+        assertEquals(FlowLimit(30, 30, 0), limits.getValue("000b=="))
+        assertTrue(mockExchange("/api/election/students/limits/flow_groups", fixture("election/empty-limits.json")) {
+            ElectionApiImpl(it).getFlowGroupLimits()
+        }.isEmpty())
+    }
+
+    @Test
+    fun flowTimelineKeepsWeekStartsInServerOrder() = runTest {
+        val weeks = mockExchange("/api/election/students/schedule/flows/101/timeline", fixture("election/flow-timeline.json")) {
+            ElectionApiImpl(it).getFlowTimeline(101)
+        }
+        assertEquals(listOf(LocalDate(2026, 2, 16), LocalDate(2026, 2, 2), LocalDate(2026, 3, 2)), weeks)
+        assertTrue(mockExchange("/api/election/students/schedule/flows/102/timeline", fixture("election/empty.json")) {
+            ElectionApiImpl(it).getFlowTimeline(102)
+        }.isEmpty())
+    }
+
+    @Test
+    fun intersectionsPostFlowIdsAndKeepEveryClashingOccurrence() = runTest {
+        val clashes = mockExchange("/api/election/students/schedule/flows/intersections", fixture("election/intersections.json"),
+            method = HttpMethod.Post, body = "[101,202]") {
+            ElectionApiImpl(it).getFlowIntersections(listOf(101, 202))
+        }
+        assertEquals(2, clashes.size)
+        val first = clashes.first()
+        assertEquals(3, first.intersectionType)
+        assertEquals("Занятия проводятся в одно время", first.intersectionName)
+        assertEquals(
+            FlowIntersectionLesson(101, Instant.parse("2026-02-04T06:50:00Z"), Instant.parse("2026-02-04T08:20:00Z")),
+            first.flow1,
+        )
+        assertEquals(202L, first.flow2.id)
+        assertEquals(Instant.parse("2026-02-18T06:50:00Z"), clashes.last().flow2.dateStart)
+        assertTrue(mockExchange("/api/election/students/schedule/flows/intersections", fixture("election/empty.json"),
+            method = HttpMethod.Post, body = "[]") {
+            ElectionApiImpl(it).getFlowIntersections(emptyList())
+        }.isEmpty())
+    }
+
+    @Test
+    fun combinedSchedulePostsFlowIdsWithIsoDateRangeAndKeepsEmptyRoomsAndTeachers() = runTest {
+        val range = mapOf("date_start" to listOf("2026-02-02"), "date_end" to listOf("2026-02-09"))
+        val lessons = mockExchange("/api/election/students/schedule/combined", fixture("election/combined.json"),
+            query = range, method = HttpMethod.Post, body = "[101,102]") {
+            ElectionApiImpl(it).getCombinedSchedule(listOf(101, 102), LocalDate(2026, 2, 2), LocalDate(2026, 2, 9))
+        }
+        assertEquals(
+            ElectionScheduleLesson(
+                101, 22, "Synthetic Discipline ", Instant.parse("2026-02-04T06:50:00Z"), Instant.parse("2026-02-04T08:20:00Z"),
+                1, 501, "1001", 13, "Synthetic street, 1", 900001, "Synthetic Teacher",
+            ),
+            lessons.first(),
+        )
+        val unassigned = lessons.last()
+        assertEquals(102L, unassigned.flowId)
+        assertEquals(3, unassigned.workTypeId)
+        assertEquals(Instant.parse("2026-02-09T05:10:00Z"), unassigned.timeStart)
+        assertEquals(listOf(0L, 0L, 0L), listOf(unassigned.roomId, unassigned.buildingId, unassigned.teacherId))
+        assertEquals(listOf("", "", ""), listOf(unassigned.roomName, unassigned.buildingName, unassigned.teacherFio))
+        assertTrue(mockExchange("/api/election/students/schedule/combined", fixture("election/empty.json"),
+            query = range, method = HttpMethod.Post, body = "[]") {
+            ElectionApiImpl(it).getCombinedSchedule(emptyList(), LocalDate(2026, 2, 2), LocalDate(2026, 2, 9))
+        }.isEmpty())
     }
 
     @Test
@@ -146,11 +247,21 @@ class ElectionApiTest {
             "order/change" to { it.changeSelectedFlows(emptyList()) },
             "order/clear" to { it.clearAllSelectedFlows() },
             "order/" to { it.changeSelectedDisciplines(emptyList()) },
+            "limits/flow_groups" to { it.getFlowGroupLimits() },
+            "schedule/flows/101/timeline" to { it.getFlowTimeline(101) },
+            "schedule/flows/intersections" to { it.getFlowIntersections(emptyList()) },
+            "schedule/combined" to { it.getCombinedSchedule(emptyList(), LocalDate(2026, 2, 2), LocalDate(2026, 2, 9)) },
         )
         for ((path, operation) in operations) {
-            val post = path.startsWith("order/") || path.startsWith("group_flow")
+            val post = path.startsWith("order/") || path.startsWith("group_flow") ||
+                path == "schedule/flows/intersections" || path == "schedule/combined"
+            val query = if (path == "schedule/combined") {
+                mapOf("date_start" to listOf("2026-02-02"), "date_end" to listOf("2026-02-09"))
+            } else {
+                emptyMap()
+            }
             val failure = assertFailsWith<MyItmoException.Api> {
-                mockExchange("/api/election/students/$path", fixture("election/error.json"),
+                mockExchange("/api/election/students/$path", fixture("election/error.json"), query = query,
                     method = if (post) HttpMethod.Post else HttpMethod.Get,
                     body = if (post && path != "order/clear") "[]" else null, status = 400) {
                     operation(ElectionApiImpl(it))

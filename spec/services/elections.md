@@ -37,17 +37,17 @@ HTTP 2xx не означает успех, смотреть `error_code` ([../co
 | GET | `/availability` | Кампания: статус, даты и время открытия и закрытия, семестр | проверено |
 | GET | `/available_disciplines` | Доступные дисциплины с непрозрачными `groupFlow` по семестрам | проекты |
 | POST | `/group_flow_available_disciplines` | Проверка полного набора: тело `["groupFlow", ...]`; ничего не сохраняет | проекты |
-| POST | `/order/` | Сохранить дисциплины: тело `["groupFlow", ...]` заменяет весь набор | проекты |
+| POST | `/order/` | Сохранить дисциплины: тело `["groupFlow", ...]` заменяет весь набор; ответ `{flows: [flowId]}` - потоки, назначенные автоматически | проекты |
 | GET | `/ordered_flow_chains` | Выбранные дисциплины с рекурсивными деревьями потоков | проекты |
 | GET | `/chosen_flows` | Выбранные потоки: `[flowId]` | проекты |
-| POST | `/order/change` | Сохранить потоки: тело `[flowId, ...]` заменяет весь набор | проекты |
+| POST | `/order/change` | Сохранить потоки: тело `[flowId, ...]` заменяет весь набор; ответ `{status, name, flows: [flowId]}` - выбранные потоки после записи | проекты |
 | POST | `/order/clear` | Сбросить выбранные потоки, без тела | проекты |
-| GET | `/limits/flow_groups` | Вместимость карточек дисциплин | проекты |
+| GET | `/limits/flow_groups` | Вместимость карточек дисциплин: словарь `groupFlow` -> `{limitMax, occupied, free}` | проекты |
 | GET | `/limits/flows` | Вместимость потоков: словарь id -> `{limitMax, occupied, free}` | проекты |
-| POST | `/schedule/flows/intersections` | Пересечения в расписании для набора потоков (тело - текущий выбор) | проекты |
-| POST | `/schedule/combined?date_start&date_end` | Расписание набора потоков на период (тело - текущий выбор) | проекты |
-| GET | `/schedule/base/timeline?date_start&date_end` | Базовое (обязательное) расписание семестра | сайт |
-| GET | `/schedule/flows/{id}/timeline` | Расписание одного потока | проекты |
+| POST | `/schedule/flows/intersections` | Пересечения занятий набора потоков за семестр: тело `[flowId, ...]` (сайт шлёт несохранённый черновик) | проекты |
+| POST | `/schedule/combined?date_start&date_end` | Занятия набора потоков за период: тело `[flowId, ...]`, даты `yyyy-MM-dd` | проекты |
+| GET | `/schedule/base/timeline` | Базовое (обязательное) расписание; в записях dev-стенда вызывалась без параметров и отвечала `[]` | проекты |
+| GET | `/schedule/flows/{id}/timeline` | Недели, в которые у потока есть занятия: `["yyyy-MM-dd"]`, понедельники недель | проекты |
 | GET | `/selected_flow_chains` | Устаревшая; отвечает 404 | проверено |
 
 ### Факультативы и "Вселенная ИТМО": `/api/facultative/*` и `/api/intro/*`
@@ -78,6 +78,10 @@ API одинаковое, отличается только префикс. `{p}
 | `groupFlow` | Непрозрачная строка, не парсить как число; на dev и production разная, сопоставлять по `discId` |
 | Проверка | `group_flow_available_disciplines` -> `disciplines`, `validVariantSelection`, `validRequiredSelection`, `needSelectRequired`, `needSelectVariants`, `needSelectVariantsMax`, `scheduleAvailable` |
 | Дерево потоков | `ordered_flow_chains[] {groupFlow, disciplineId, disciplineName, flows[]}`, поток - `{id, name, limitMax, teachers[], variants[] (рекурсивно), workType, available, selections[]}` |
+| Неделя потока | `schedule/flows/{id}/timeline` -> `["2026-09-07", ...]`: понедельник каждой недели, в которой у потока есть занятия, без порядка. Не день занятия (занятие в среду 2026-09-09 даёт 2026-09-07). Чередование (каждую неделю, через неделю, несколько недель) видно только по набору недель; дня и времени здесь нет |
+| Пересечения | `schedule/flows/intersections` -> `[{intersectionType, intersectionName, flow1: {id, dateStart, dateEnd}, flow2: {...}}]`; по записи на каждую пару совпавших занятий за весь семестр, а не на пару потоков. Наблюдался только `intersectionType` 3 "Занятия проводятся в одно время". Пустой список - пересечений нет; тело `[]` отвечает `[]` |
+| Занятия за период | `schedule/combined` -> `[{flowId, disciplineId, disciplineName, timeStart, timeEnd, workTypeId, roomId, roomName, buildingId, buildingName, teacherId, teacherFio}]`, по записи на занятие. Время - дата-время со смещением `+03:00`. Нет аудитории или преподавателя - `0` и `""`, не `null`. `workTypeId` наблюдались 1 и 3. `disciplineName` на языке `Accept-Language`. Сайт запрашивает неделю с понедельника по следующий понедельник; занятия в день `date_end` в ответ попадали |
+| Карточки | `limits/flow_groups`: ключи - `groupFlow` всех доступных дисциплин, значения как в `limits/flows`; отвечает и до выбора дисциплин |
 | Замена целиком | `order/` и `order/change` заменяют весь набор, а не добавляют элемент; отправлять полный список |
 | Порядок | availability и disciplines -> локальный выбор -> одна проверка -> `order/` -> chains и limits -> локальный выбор потоков -> `order/change` -> контроль через `ordered_flow_chains` и `chosen_flows` |
 
@@ -107,12 +111,17 @@ API одинаковое, отличается только префикс. `{p}
 | `itmo.election.getAvailableDisciplines` | `GET /api/election/students/available_disciplines` |
 | `itmo.election.validateSelectedDisciplines` | `POST /api/election/students/group_flow_available_disciplines` |
 | `itmo.election.getFlowLimits` | `GET /api/election/students/limits/flows` |
+| `itmo.election.getFlowGroupLimits` | `GET /api/election/students/limits/flow_groups` |
+| `itmo.election.getFlowTimeline` | `GET /api/election/students/schedule/flows/{id}/timeline` |
+| `itmo.election.getFlowIntersections` | `POST /api/election/students/schedule/flows/intersections` |
+| `itmo.election.getCombinedSchedule` | `POST /api/election/students/schedule/combined` |
 | `itmo.election.getOrderedFlowChains` | `GET /api/election/students/ordered_flow_chains` |
 | `itmo.election.getChosenFlows` | `GET /api/election/students/chosen_flows` |
 | `itmo.election.changeSelectedDisciplines` | `POST /api/election/students/order/` |
 | `itmo.election.changeSelectedFlows` | `POST /api/election/students/order/change` |
 | `itmo.election.clearAllSelectedFlows` | `POST /api/election/students/order/clear` |
 
+`schedule/base/timeline` в библиотеке нет: наблюдался только пустой ответ, тип элементов неизвестен.
 Факультативов и "Вселенной ИТМО" (`/api/facultative/*`, `/api/intro/*`) в библиотеке нет.
 
 **itmo-mcp** (TypeScript, [MCP-сервер](https://github.com/alllexey-dev/itmo-mcp)):
@@ -131,9 +140,15 @@ API одинаковое, отличается только префикс. `{p}
 - `order/`, `order/change`, `booking/` меняют реальное распределение мест; при гонке за места ошибка или повтор
   могут стоить места. Живьём на production не проверялись.
 - `order/clear` сбрасывает все потоки; восстановить можно только повторным `order/change`, если места ещё есть.
-- Форма ответов `order/*` не гарантирована (в KMP - произвольный JSON, иногда `{status, name, flows}`).
+- Форма ответов `order/*` не гарантирована. На dev-стенде (август 2026) `order/` отвечал `{flows}`, `order/change` -
+  `{status: 1, name, flows}`. KMP читает их по полям в `ChangeResult` и не падает на другой форме: `flows` тогда `null`;
+  ответ `order/clear` не читается.
 - Права на варианты с `{isu}` (просмотр выбора другого студента) не выяснены; скорее всего, только для сотрудников.
 - Связь с выбором дисциплин внутри учебного плана (`/api/eduPlan/.../sign`, [studyplan.md](studyplan.md)) не
   выяснена.
+- `schedule/*` и `limits/flow_groups` видны только в двух записях dev-стенда (август 2026) при открытой кампании.
+  `timeline` и `combined` вызывались только для потоков выбранных дисциплин, после `order/`; `intersections` - и с
+  пустым телом до выбора, и с несохранённым черновиком. Работают ли они для потоков невыбранных дисциплин и при
+  закрытой кампании, не проверено. `base/timeline` всегда отвечал `[]`, его элементы неизвестны.
 - Сайт делает много лишних запросов (десятки `limits` и `intersections` за сессию); клиенту стоит
   дебаунсить и не перегружать сервер в момент открытия.

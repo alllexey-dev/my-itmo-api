@@ -1,0 +1,34 @@
+{
+  "error_code": 0,
+  "error_message": null,
+  "result": [
+    {
+      "intersectionType": 3,
+      "intersectionName": "Занятия проводятся в одно время",
+      "flow1": {
+        "id": 101,
+        "dateStart": "2026-02-04T09:50:00+03:00",
+        "dateEnd": "2026-02-04T11:20:00+03:00"
+      },
+      "flow2": {
+        "id": 202,
+        "dateStart": "2026-02-04T09:50:00+03:00",
+        "dateEnd": "2026-02-04T11:20:00+03:00"
+      }
+    },
+    {
+      "intersectionType": 3,
+      "intersectionName": "Занятия проводятся в одно время",
+      "flow1": {
+        "id": 101,
+        "dateStart": "2026-02-18T09:50:00+03:00",
+        "dateEnd": "2026-02-18T11:20:00+03:00"
+      },
+      "flow2": {
+        "id": 202,
+        "dateStart": "2026-02-18T09:50:00+03:00",
+        "dateEnd": "2026-02-18T11:20:00+03:00"
+      }
+    }
+  ]
+}

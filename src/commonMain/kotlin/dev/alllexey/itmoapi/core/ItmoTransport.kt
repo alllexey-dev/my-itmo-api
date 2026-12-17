@@ -94,8 +94,15 @@ internal class ItmoTransport(internal val client: HttpClient, private val baseUr
 
     /** A write whose `result` has no stable shape: only the envelope's success matters. */
     suspend fun send(method: HttpMethod, path: String, configure: HttpRequestBuilder.() -> Unit = {}) {
-        execute(ResultResponse.serializer(JsonElement.serializer().nullable), method, path, configure)
+        resultElement(method, path, configure)
     }
+
+    /** The raw `result` of a successful envelope, null when absent or null; the caller reads it leniently. */
+    suspend fun resultElement(
+        method: HttpMethod,
+        path: String,
+        configure: HttpRequestBuilder.() -> Unit = {},
+    ): JsonElement? = execute(ResultResponse.serializer(JsonElement.serializer().nullable), method, path, configure).result
 
     /** A `data` payload of the schedule envelope. */
     suspend fun <T : Any> data(
