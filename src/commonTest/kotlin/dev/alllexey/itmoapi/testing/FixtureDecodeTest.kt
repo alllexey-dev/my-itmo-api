@@ -45,6 +45,8 @@ import dev.alllexey.itmoapi.myitmo.requests.RequestOption
 import dev.alllexey.itmoapi.myitmo.requests.RequestSendResult
 import dev.alllexey.itmoapi.myitmo.requests.RequestSummary
 import dev.alllexey.itmoapi.myitmo.requests.RequestTemplate
+import dev.alllexey.itmoapi.myitmo.requests.RequestUploadedFile
+import dev.alllexey.itmoapi.myitmo.requests.RequestV2Category
 import dev.alllexey.itmoapi.myitmo.schedule.ExtendedTimeSlot
 import dev.alllexey.itmoapi.myitmo.schedule.Schedule
 import dev.alllexey.itmoapi.myitmo.sport.ChosenSportSection
@@ -159,18 +161,20 @@ class FixtureDecodeTest {
             put("requests/$name.json", ResultResponse.serializer(ListSerializer(RequestSummary.serializer())))
         }
         put("requests/catalog.json", ResultResponse.serializer(ListSerializer(RequestCategory.serializer())))
-        for (name in listOf("template", "template-closed")) put("requests/$name.json", ResultResponse.serializer(RequestTemplate.serializer()))
+        for (name in listOf("template", "template-closed", "template-blocks")) put("requests/$name.json", ResultResponse.serializer(RequestTemplate.serializer()))
         put("requests/dictionary.json", ResultResponse.serializer(ListSerializer(RequestOption.serializer())))
         for (name in listOf("form-update", "form-update-null", "form-update-error")) {
             put("requests/$name.json", ResultResponse.serializer(RequestFormUpdate.serializer()))
         }
-        for (name in listOf("details", "details-in-progress", "details-file-field")) {
+        for (name in listOf("details", "details-in-progress", "details-file-field", "details-files")) {
             put("requests/$name.json", ResultResponse.serializer(RequestDetails.serializer()))
         }
-        for (name in listOf("send", "send-invalid")) {
+        for (name in listOf("send", "send-invalid", "send-invalid-blocks")) {
             put("requests/$name.json", ResultResponse.serializer(RequestSendResult.serializer()))
         }
         put("requests/cancel.json", untyped)
+        put("requests/upload.json", ResultResponse.serializer(RequestUploadedFile.serializer()))
+        put("requests/forms-v2.json", ResultResponse.serializer(ListSerializer(RequestV2Category.serializer())))
         for (name in listOf("personal", "teacher", "empty", "error")) {
             put("schedule/$name.json", DataResponse.serializer(ListSerializer(Schedule.serializer())))
         }

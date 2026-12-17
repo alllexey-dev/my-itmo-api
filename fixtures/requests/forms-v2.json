@@ -1,0 +1,18 @@
+{
+  "error_code": null,
+  "error_message": null,
+  "result": [
+    {
+      "id": 31,
+      "code": "synthetic-category",
+      "name": "Synthetic v2 category",
+      "icon": "synthetic-icon",
+      "color": "synthetic-color",
+      "sortOrder": 2,
+      "forms": [
+        {"id": 41, "name": "Synthetic v2 form", "description": "Synthetic description", "version": 3, "alias": "p900"}
+      ]
+    },
+    {"id": 32, "code": "synthetic-empty", "name": "Synthetic empty", "icon": "synthetic-icon", "color": "synthetic-color", "sortOrder": null, "forms": []}
+  ]
+}

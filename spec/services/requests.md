@@ -86,10 +86,40 @@
 | Тема | Правило |
 |---|---|
 | Шаблон | `template_name`, `template_description` (HTML), `template_files`, `responsible_units[] {dep_name, dep_link}`, `unique_flag`, `user_can_apply_now`, `user_cannot_apply_now_reason`, `fields_data[]` |
-| Поле | `field_id`, `field_name`, `field_type`, `required_field_flag`, `disabled_field_flag`, `show_condition_flag` (видно изначально), `dictionary_id`, `dependent_field_id`, `multiple_choice`, `default_value`, `init_dictionary {id, text}`, `field_note` |
+| Поле | `field_id`, `field_name`, `field_type`, `required_field_flag`, `disabled_field_flag`, `show_condition_flag` (видно изначально), `dictionary_id`, `dependent_field_id`, `multiple_choice`, `default_value`, `init_dictionary {id, text}`, `field_note`; у `multiple_field` ещё `multiple_field_data` и `multiple_field_max_block` (см. ниже) |
 | Типы | `text`, `number`, `date`, `date_time`, `dictionary`, `file`, `multiple_field` |
 | Начальное состояние | Значение справочника - `init_dictionary.id`, остальных - `default_value` |
-| Справочник | Варианты `{id, text}`, `id` строкой; зависимый справочник запрашивается с `dep` = значение поля `dependent_field_id` |
+| Справочник | Варианты `{id, text}`, `id` строкой; зависимый справочник запрашивается с `dep` = значение поля `dependent_field_id`. Сайт повторяет запрос с `q` = введённый текст на каждое нажатие: большие справочники (люди, студенты, события) ищутся на сервере, ответ без `q` - только первая страница (сайт) |
+| Вложения шаблона | `template_files[{file_id, file_name}]`; файл - `GET /api/requests/file/{file_id}` (сайт) |
+
+### Поля `file` и `multiple_field` (сайт)
+
+Всё в этом разделе взято из кода сайта (клиент Nuxt, компоненты формы `FileUpload` и `MultipleField`), живьём не
+вызывалось.
+
+- **Загрузка.** `POST /api/requests/upload`, `multipart/form-data` с одной частью `file` (имя и тип файла ставит
+  браузер), без id шаблона или поля. Успех - `error_code` 0, значение поля - `result.name`. Один файл на поле, на
+  клиенте нет ограничений размера и типа; их пишут только текстом в `field_note`. Удаление файла на сайте сервер не
+  вызывает.
+- **Значение `file`** в `send` и `form_update` - `result.name` как строка, пустое - `""`.
+- **`multiple_field_data`** - подполя блока: `{name, type, required, notice, size, dictionary, dependsId}`. `type`:
+  `text`, `number`, `date`, `dictionary`, `file`; остальное сайт показывает названием типа без ввода. `dictionary` -
+  id справочника, `dependsId` - id поля ВЕРХНЕГО уровня, от значения которого зависит справочник; `size` `S` -
+  узкое поле, `text` с `size` - однострочный.
+- **`multiple_field_max_block`** - предел числа блоков; `null` - без предела (без ключа сайт не даёт
+  добавить второй блок: его проверка сравнивает с `undefined`).
+- **Справочник подполя:** `GET /api/requests/dict/{dictionary}?field=<id поля multiple_field>&q=<текст>&dep=<значение
+  поля dependsId>`. Смена поля `dependsId` очищает этот столбец во всех блоках.
+- **Значение `multiple_field`** в `send` и `form_update` - JSON-строка массива блоков, в каждом значения подполей по
+  порядку `multiple_field_data`: текст и число как введены, дата `DD.MM.YYYY`, справочник - id варианта, файл -
+  `result.name` загрузки, пустое - `""`. Пример (синтетический):
+  `{"field_id":"23","field_type":"multiple_field","value":"[[\"A\",\"05.03.2026\",\"31\",\"\"]]"}`. Нетронутое поле
+  сайт отправляет одним блоком пустых строк.
+- **Ошибки блоков:** `error_info.obj_list[{part_number, field_number, error_text}]`, номера с 1; `field_number`
+  `null` - ошибка всего блока. Если `obj_list` есть, сайт показывает его вместо `text`.
+- **Детали поданной заявки:** у поля `file` - `data` (имя сохранённого файла) и `file_name`, файл -
+  `GET /api/requests/files/my/{data}` (ответ сайт читает как blob); у `multiple_field` - `multiple_data {headers[{name}],
+  values[[...]]}`, `null` в `values` сайт пропускает.
 
 ### form_update
 
@@ -112,7 +142,7 @@
   обязательными справочниками: заявка не создалась, тело запроса (только видимые поля, `field_id` строкой)
   сервер разобрал. Прежнее описание `error_list[{field_id, error_text}]` было неверным.
 - Успех - `result.reqId`.
-- Формат значений полей `file` и `multiple_field` не исследован.
+- Значения полей `file` и `multiple_field` - см. раздел выше (сайт).
 - `reqId` используется в записи в электронную очередь для очередей с шаблоном ([queues.md](queues.md)) и в смене
   категории общежития ([dormitory.md](dormitory.md), шаблон 5587).
 
@@ -152,10 +182,15 @@
 | `itmo.requests.updateRequestForm` | `POST /api/requests/form_update` |
 | `itmo.requests.submitRequest` | `POST /api/requests/send`; ошибки валидации (HTTP 400, код 112) - `RequestSubmitResult.Invalid` |
 | `itmo.requests.cancelMyRequest` | `DELETE /api/requests/my/{requestId}` |
+| `itmo.requests.uploadRequestFile` | `POST /api/requests/upload` (сайт) |
+| `itmo.requests.downloadRequestTemplateFile` | `GET /api/requests/file/{fileId}` (сайт) |
+| `itmo.requests.downloadMyRequestFile` | `GET /api/requests/files/my/{data}` (сайт) |
+| `itmo.requests.getRequestFormsV2` | `GET /api/requests/v2/forms` |
 
-Библиотека читает, подаёт и отзывает заявки. Не реализованы: `upload`, значения полей `file` и `multiple_field`,
-`file/{id}`, `files/my/{data}` и v2. Файлы для печати скачиваются через `downloadMyRequest` по
-`RequestPrintFile.downloadId` (`print_file_path` - id заявки).
+Библиотека читает, подаёт и отзывает заявки legacy, в том числе с полями `file` и `multiple_field`
+(`RequestFormValue.file`, `RequestFormValue.blocks`), скачивает вложения шаблона и файлы поданной заявки. Из v2
+есть только список форм; схема SurveyJS, подача и заявки v2 не реализованы. Файлы для печати скачиваются через
+`downloadMyRequest` по `RequestPrintFile.downloadId` (`print_file_path` - id заявки).
 
 **itmo-mcp** (TypeScript, [MCP-сервер](https://github.com/alllexey-dev/itmo-mcp)):
 
@@ -182,13 +217,15 @@
 
 - `send` создаёт реальную работу подразделению; отзыв возможен только до обработки. Любой новый живой тест -
   только на безобидном шаблоне с немедленной отменой и согласием владельца.
-- Поведение `send` для полей `file` и `multiple_field` (формат значения, `multiple_field_data`,
-  `multiple_field_max_block`) не исследовано.
+- Поля `file` и `multiple_field` известны только из кода сайта. Живьём не проверены: ответ `upload` (формат
+  `result.name`, лимиты сервера и их ошибка, срок жизни имени), `multiple_field_data` реальных шаблонов, принимает ли
+  сервер пустой блок у необязательного поля, тексты `obj_list`, `data` и `file_name` у поданной заявки с файлом.
 - Значения `status` в списке `my` не сопоставлены с `request_status_tag`; справочник статусов не найден. Известна
   только пара `status` 1 - `processed`.
 - `print_files[].print_file_path` во всех проверенных заявках равен id заявки, файл скачивается через
   `my/{id}/download`. Отличается ли путь у заявок с отдельным готовым документом, не проверено.
-- Тип `obj_list` и `error` в ответе валидации `send` не известен: видели только null.
+- `obj_list` живьём видели только null; по коду сайта - список `{part_number, field_number, error_text}`. Тип
+  `error` не известен: видели только null.
 - `file/{id}` и `files/my/{id}` на чужой id отвечают HTTP 200 с пустым телом, а не ошибкой.
 - v2: формат `payloadJson` зависит от `schemaJson` конкретной формы; для `p100` подача живьём не проверялась.
   Форма `files/{variable}`: имя переменной берётся из деталей заявки, точный ключ поля (`variableName`) не

@@ -94,6 +94,7 @@ internal fun mockClient(configure: MockClientBuilder.() -> Unit): MockClient =
 /** One authenticated exchange through [ItmoTransport]; never prints request headers or bodies.
  * [path] is the full expected encoded path; [body] is the expected JSON text, or null for no body.
  * [responseBytes], when set, replaces [response] as a binary body of [responseType].
+ * [rawBody], when set, checks a non-JSON request body (such as multipart) instead of [body].
  */
 internal suspend fun <T> mockExchange(
     path: String,
@@ -106,6 +107,7 @@ internal suspend fun <T> mockExchange(
     inspect: (HttpRequestData) -> Unit = {},
     responseBytes: ByteArray? = null,
     responseType: ContentType = ContentType.Application.Json,
+    rawBody: (suspend (OutgoingContent) -> Unit)? = null,
     action: suspend (ItmoTransport) -> T,
 ): T {
     val bearer = "Bearer " + "test-only" // Synthetic sentinel, never a credential.
@@ -119,7 +121,9 @@ internal suspend fun <T> mockExchange(
         assertEquals(query, request.url.parameters.entries().associate { it.key to it.value })
         assertEquals("ru", request.headers[HttpHeaders.AcceptLanguage])
         assertTrue(request.headers[HttpHeaders.Authorization] == bearer, "Bearer must reach the endpoint")
-        if (body != null) {
+        if (rawBody != null) {
+            rawBody(request.body)
+        } else if (body != null) {
             val content = request.body as TextContent
             assertEquals(ContentType.Application.Json, content.contentType)
             assertEquals(body, content.text)

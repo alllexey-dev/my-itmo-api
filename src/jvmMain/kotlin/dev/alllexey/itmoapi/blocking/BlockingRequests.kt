@@ -49,6 +49,27 @@ public class BlockingRequests internal constructor(private val api: RequestsApi)
     public fun submitRequest(templateId: Long, values: List<RequestFormValue>): RequestSubmitResult =
         runBlocking { api.submitRequest(templateId, values) }
 
+    /** Blocking [RequestsApi.uploadRequestFile]; known only from the site's code, see there. */
+    @JvmOverloads
+    @Throws(MyItmoException::class)
+    public fun uploadRequestFile(
+        bytes: ByteArray,
+        fileName: String,
+        contentType: String = "application/octet-stream",
+    ): RequestUploadedFile = runBlocking { api.uploadRequestFile(bytes, fileName, contentType) }
+
+    /** Blocking [RequestsApi.downloadRequestTemplateFile]; known only from the site's code, see there. */
+    @Throws(MyItmoException::class)
+    public fun downloadRequestTemplateFile(fileId: String): ByteArray = runBlocking { api.downloadRequestTemplateFile(fileId) }
+
+    /** Blocking [RequestsApi.downloadMyRequestFile]; known only from the site's code, see there. */
+    @Throws(MyItmoException::class)
+    public fun downloadMyRequestFile(data: String): ByteArray = runBlocking { api.downloadMyRequestFile(data) }
+
+    /** Blocking [RequestsApi.getRequestFormsV2]. */
+    @Throws(MyItmoException::class)
+    public fun getRequestFormsV2(): List<RequestV2Category> = runBlocking { api.getRequestFormsV2() }
+
     /** Blocking [RequestsApi.cancelMyRequest]. */
     @Throws(MyItmoException::class)
     public fun cancelMyRequest(requestId: Long): Unit = runBlocking { api.cancelMyRequest(requestId) }

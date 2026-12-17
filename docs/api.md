@@ -122,7 +122,9 @@
 
 ## Заявки: `itmo.requests`
 
-Загрузка файлов, значения полей `file` и `multiple_field` и формы v2 не реализованы.
+Загрузка файлов, поля `file` и `multiple_field`, ошибки отдельных блоков, вложения шаблона и файлы поданной заявки
+известны только из кода сайта: живьём их не вызывали. Формы v2 только перечисляются: их схема SurveyJS и подача не
+реализованы.
 
 | Метод | Возвращает | Запрос |
 |---|---|---|
@@ -134,6 +136,10 @@
 | `requests.getRequestDictionary(dictionaryId, fieldId = null, query = null, dependsOn = null)` | `List<RequestOption>`: варианты поля-справочника; `dependsOn` - значение поля, от которого он зависит | `GET /api/requests/dict/{dictionaryId}` |
 | `requests.updateRequestForm(changedFieldId, currentValues)` | `RequestFormUpdate`: id полей, которые стали видимыми или скрытыми. Ничего не сохраняет. В `currentValues` нужны все поля формы, иначе HTTP 400 | `POST /api/requests/form_update` |
 | `requests.submitRequest(templateId, values)` | `RequestSubmitResult`: `Submitted(requestId)` или `Invalid(errors)` - ошибки проверки полей. Создаёт настоящую заявку | `POST /api/requests/send` |
+| `requests.uploadRequestFile(bytes, fileName, contentType = "application/octet-stream")` | `RequestUploadedFile`: имя сохранённого файла (`name`) для поля `file` или файла в блоке `multiple_field`. Заявку не подаёт | `POST /api/requests/upload` (multipart, часть `file`) |
+| `requests.downloadRequestTemplateFile(fileId)` | `ByteArray`: файл-приложение шаблона (`RequestTemplate.templateFiles`) | `GET /api/requests/file/{fileId}` |
+| `requests.downloadMyRequestFile(data)` | `ByteArray`: файл, приложенный к полю `file` поданной заявки (`RequestEnteredField.data`) | `GET /api/requests/files/my/{data}` |
+| `requests.getRequestFormsV2()` | `List<RequestV2Category>`: формы v2 по категориям; форма открывается на сайте по `alias` | `GET /api/requests/v2/forms` |
 | `requests.cancelMyRequest(requestId)` | Ничего. Отзывает заявку, пока она не `processed` и не `rejected`; необратимо | `DELETE /api/requests/my/{requestId}` |
 
 Тип поля - `RequestField.kind`; неизвестный сервер тип даёт `RequestFieldKind.UNKNOWN`, а исходная строка остаётся
@@ -148,6 +154,17 @@
 
 Файл для печати (`RequestDetails.printFiles`) скачивается тем же `downloadMyRequest`: его путь
 `print_file_path` - id самой заявки, `RequestPrintFile.downloadId` отдаёт его числом.
+
+Поле `file`: сначала `uploadRequestFile`, затем `RequestFormValue.file(field, uploaded.name)`. Поле `multiple_field`
+(повторяемые блоки): подполя - `RequestField.multipleFieldData` (`RequestSubField`, тип - `kind`), предел блоков -
+`multipleFieldMaxBlock` (`null` - без предела). Значение собирает `RequestFormValue.blocks(field, blocks)`: список
+блоков, в каждом значения подполей по порядку строками - текст и число как есть, дата `DD.MM.YYYY`
+(`RequestFormValue.dateText`), справочник - id варианта, файл - имя из `uploadRequestFile`. Нетронутое поле сайт
+отправляет одним блоком пустых строк: это `RequestFormValue.empty` и `initial`. Справочник подполя запрашивается
+`getRequestDictionary(sub.dictionary, fieldId = field.fieldId, query, dependsOn = значение поля sub.dependsId)`.
+Ошибки блоков приходят в `RequestFieldError.blockErrors`: номер блока `partNumber` и подполя `fieldNumber` с 1,
+`fieldNumber == null` - ошибка всего блока. Большие справочники (люди, события) ищутся на сервере: передавайте
+введённый текст в `query`.
 
 ## Бронирование помещений: `itmo.booking`
 

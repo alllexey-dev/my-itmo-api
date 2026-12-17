@@ -1,0 +1,21 @@
+{
+  "error_code": 0,
+  "error_message": null,
+  "result": {
+    "request_id": 7004,
+    "request_name": "Synthetic request with blocks",
+    "request_state": "Synthetic state",
+    "request_status": "Synthetic status",
+    "request_status_tag": "synthetic_in_progress",
+    "request_create_date": "08.01.2026 11:20",
+    "entered_fields": [
+      {"field_id": 22, "name": "Synthetic scan", "type": "file", "data": "synthetic-stored-0001", "file_name": "synthetic-scan.pdf"},
+      {"field_id": 23, "name": "Synthetic achievement", "type": "multiple_field", "data": null,
+        "multiple_data": {
+          "headers": [{"name": "Synthetic title"}, {"name": "Synthetic points"}],
+          "values": [["Synthetic first", 5], ["Synthetic second", null]]
+        }}
+    ],
+    "print_files": []
+  }
+}

@@ -1,11 +1,13 @@
 package dev.alllexey.itmoapi.myitmo.requests
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.nullable
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
@@ -115,9 +117,17 @@ public data class RequestField(
     /** Hint shown under the field; may contain HTML. Empty without one. */
     @SerialName("field_note")
     public val fieldNote: String = "",
-    // Seen on `multiple_field` (repeatable blocks), shape not researched:
-    // @SerialName("multiple_field_data") val multipleFieldData
-    // @SerialName("multiple_field_max_block") val multipleFieldMaxBlock
+    /** Sub-fields of a `multiple_field` (repeatable blocks), in the order their values go in a block; empty for
+     * other kinds. Known only from the site's code, not seen live: see [RequestSubField].
+     */
+    @SerialName("multiple_field_data")
+    public val multipleFieldData: List<RequestSubField> = emptyList(),
+    /** Most blocks a `multiple_field` takes; null for no limit. Known only from the site's code, which treats
+     * null as no limit. Absence is read as null too, but the site then offers no second block (its check
+     * compares with `undefined`); whether the server limits such a field is not known.
+     */
+    @SerialName("multiple_field_max_block")
+    public val multipleFieldMaxBlock: Int? = null,
 ) {
     /** [fieldType] as a known kind, or [RequestFieldKind.UNKNOWN] for a kind this library does not know. */
     public val kind: RequestFieldKind get() = RequestFieldKind.fromWire(fieldType)
@@ -135,9 +145,13 @@ public enum class RequestFieldKind(public val wireValue: String) {
     DATE_TIME("date_time"),
     /** Choice from a dictionary ([RequestField.dictionaryId]), single or [RequestField.multipleChoice]. */
     DICTIONARY("dictionary"),
-    /** File attachment; uploading is not part of this library. */
+    /** File attachment: upload the file with [RequestsApi.uploadRequestFile], then send its name with
+     * [RequestFormValue.file]. Known only from the site's code.
+     */
     FILE("file"),
-    /** Repeatable block of fields; its wire format is not researched. */
+    /** Repeatable blocks of sub-fields ([RequestField.multipleFieldData]), sent with [RequestFormValue.blocks].
+     * Known only from the site's code.
+     */
     MULTIPLE_FIELD("multiple_field"),
     /** A kind not seen before; [RequestField.fieldType] holds its wire value. */
     UNKNOWN(""),
@@ -146,6 +160,66 @@ public enum class RequestFieldKind(public val wireValue: String) {
     public companion object {
         /** The kind for a wire `field_type`; [UNKNOWN] for anything not listed. */
         public fun fromWire(value: String): RequestFieldKind =
+            entries.firstOrNull { it != UNKNOWN && it.wireValue == value } ?: UNKNOWN
+    }
+}
+
+/** A sub-field of a `multiple_field`: one column of every block. Known only from the site's code (the keys are
+ * short camel-case names, unlike the `field_*` keys of [RequestField]); no template with it was read live.
+ */
+@Serializable
+public data class RequestSubField(
+    /** Sub-field label. */
+    public val name: String = "",
+    /** Sub-field kind exactly as the server sends it: `text`, `number`, `date`, `dictionary` or `file` in the
+     * site's code; read [kind] to branch on it.
+     */
+    public val type: String = "",
+    /** Whether the sub-field must be filled in every block. The site reads it as a truthy flag; `1`, `"1"` and
+     * `"true"` are read as true too.
+     */
+    @Serializable(with = WireFlagSerializer::class)
+    public val required: Boolean = false,
+    /** Hint shown under the sub-field; empty without one. Untrusted wire text. */
+    public val notice: String = "",
+    /** Input size: `S` (any case) makes a narrow input on the site, and a `text` sub-field with any size is one
+     * line, without one a multi-line text. Empty without one.
+     */
+    @Serializable(with = WireScalarTextSerializer::class)
+    public val size: String = "",
+    /** Dictionary of a `dictionary` sub-field for [RequestsApi.getRequestDictionary]; null for other kinds.
+     * The site passes the `multiple_field`'s own [RequestField.fieldId] as `fieldId`.
+     */
+    public val dictionary: Long? = null,
+    /** TOP-LEVEL field ([RequestField.fieldId]) whose current value goes as `dependsOn` to this sub-field's
+     * dictionary; null when it depends on nothing. A change of that field clears this column in every block.
+     */
+    @SerialName("dependsId")
+    public val dependsId: Long? = null,
+) {
+    /** [type] as a known kind, or [RequestSubFieldKind.UNKNOWN]. */
+    public val kind: RequestSubFieldKind get() = RequestSubFieldKind.fromWire(type)
+}
+
+/** Sub-field kinds of a `multiple_field`, as the site's code renders them; anything else is [UNKNOWN]. */
+public enum class RequestSubFieldKind(public val wireValue: String) {
+    /** Free text, sent as typed. */
+    TEXT("text"),
+    /** Number, a plain text input on the site, sent as typed. */
+    NUMBER("number"),
+    /** Date, sent as `DD.MM.YYYY` ([RequestFormValue.dateText]). */
+    DATE("date"),
+    /** Choice from the dictionary [RequestSubField.dictionary], sent as the option id. */
+    DICTIONARY("dictionary"),
+    /** File, sent as the name [RequestsApi.uploadRequestFile] returned. */
+    FILE("file"),
+    /** A kind the site's code does not render (it prints its name); [RequestSubField.type] holds it. */
+    UNKNOWN(""),
+    ;
+
+    public companion object {
+        /** The kind for a wire `type`; [UNKNOWN] for anything not listed. */
+        public fun fromWire(value: String): RequestSubFieldKind =
             entries.firstOrNull { it != UNKNOWN && it.wireValue == value } ?: UNKNOWN
     }
 }
@@ -187,4 +261,37 @@ internal object WireScalarTextSerializer : KSerializer<String> {
     }
 
     override fun serialize(encoder: Encoder, value: String): Unit = encoder.encodeString(value)
+}
+
+/** Reads a flag sent as a boolean, a number or a string: true for `true`, a non-zero number, `"true"` or a
+ * non-zero numeric string; false for anything else, null included. Writes a boolean.
+ */
+internal object WireFlagSerializer : KSerializer<Boolean> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("RequestWireFlag", PrimitiveKind.BOOLEAN)
+
+    override fun deserialize(decoder: Decoder): Boolean {
+        val element = (decoder as? JsonDecoder)?.decodeJsonElement() ?: return decoder.decodeBoolean()
+        val text = (element as? JsonPrimitive)?.content ?: return false
+        if (text.equals("true", ignoreCase = true)) return true
+        return text.toDoubleOrNull()?.let { it != 0.0 } ?: false
+    }
+
+    override fun serialize(encoder: Encoder, value: Boolean): Unit = encoder.encodeBoolean(value)
+}
+
+/** Like [WireScalarTextSerializer], but null, objects and arrays become null instead of "". */
+internal object WireNullableScalarTextSerializer : KSerializer<String?> {
+    override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor("RequestWireNullableScalarText", PrimitiveKind.STRING).nullable
+
+    override fun deserialize(decoder: Decoder): String? {
+        val element = (decoder as? JsonDecoder)?.decodeJsonElement() ?: return decoder.decodeString()
+        val primitive = element as? JsonPrimitive ?: return null
+        return if (!primitive.isString && primitive.content == "null") null else primitive.content
+    }
+
+    @OptIn(ExperimentalSerializationApi::class)
+    override fun serialize(encoder: Encoder, value: String?) {
+        if (value == null) encoder.encodeNull() else encoder.encodeString(value)
+    }
 }
