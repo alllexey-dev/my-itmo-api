@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 2.7.0 - 2026-12-17
+
+Files and repeatable blocks in requests.
 
 - `BookingRoomGroup.canBookUnconfirmed` is documented: in such a group another
   person's booking that is not agreed does not occupy the room. It is not a
