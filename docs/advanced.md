@@ -48,7 +48,7 @@ JVM: на iOS храните токены в Keychain через свой `Token
 `MyItmo` (`dev.alllexey.itmoapi`) - короткий путь: сам создаёт HTTP-движок, умеет вход по паролю и подключает БАРС. Под ним лежит
 `MyItmoClient` (`dev.alllexey.itmoapi.myitmo`, доступен как `itmo.client`), которому всё передаётся явно: конфигурация, хранилище, движок, часы.
 Собирайте `MyItmoClient` сами, если нужны вход в браузере, свой движок или общий замок обновления токенов.
-Разделы у обоих одни и те же.
+Разделы у обоих одни и те же, кроме БАРС: у `MyItmoClient` нет `bars`.
 
 `MyItmoConfiguration.DEFAULT` - боевой My ITMO, `MyItmoConfiguration.DEV` - тестовое окружение ИТМО. Язык
 ответов задаёт `acceptLanguage` (по умолчанию `ru`).
