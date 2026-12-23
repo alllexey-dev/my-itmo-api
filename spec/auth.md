@@ -143,7 +143,7 @@ curl -s -b cookies.txt -c cookies.txt -o /dev/null -D headers.txt \
 
 Статус: проверено. Этими шагами владелец проекта создаёт служебные сессии: скрипт на Node.js, который выполняет
 ровно их, успешно входил на живом аккаунте 2026-10-23, 2026-11-05 и 2026-11-13. Так же форму отправляет my-itmo-api
-в `MyItmo.login`. В itmo-mcp та же отправка покрыта только тестами на моках.
+в `MyItmo.login`.
 
 Каждый вход по паролю создаёт отдельную сессию ITMO.ID. Строку на странице `https://id.itmo.ru/activity` ("ОС,
 Browser: браузер") определяет `User-Agent` запроса входа, и позже она не меняется: refresh и тихие входы с другим
@@ -361,7 +361,8 @@ my-itmo-api).
 - Токен my.itmo.ru не подходит для БАРС и наоборот.
 - Форма из потока 2 в описанном виде не проходит дополнительные шаги входа (например, второй фактор): кода в
   ответе не будет. Такому аккаунту остаётся вход в браузере (поток 1).
-- Refresh token нельзя использовать из двух мест сразу: каждое обновление делает предыдущий токен негодным.
+- Не обновляйте один refresh token из двух мест одновременно: второй запрос может получить отказ. Старый токен после
+  обновления не отзывается, поэтому утёкший токен закрывает только завершение сессии.
 - Секреты - это пароль, `code`, `code_verifier`, все три токена, cookie `KEYCLOAK_IDENTITY` и сессия БАРС. Не пишите
   их в логи, сообщения об ошибках и URL.
 
@@ -394,12 +395,13 @@ my-itmo-api).
 
 ### itmo-mcp (TypeScript)
 
-Код: [src/auth](https://github.com/alllexey-dev/itmo-mcp/tree/main/src/auth). Секреты читаются из окружения:
-`ITMO_USERNAME`, `ITMO_PASSWORD`, `ITMO_REFRESH_TOKEN`, `ITMO_KEYCLOAK_IDENTITY`.
+Код: [src/auth](https://github.com/alllexey-dev/itmo-mcp/tree/main/src/auth). Основной способ
+входа - `itmo-mcp pair` (подтверждение в приложении ITMO.Widgets). Вместо него можно задать в окружении
+`ITMO_REFRESH_TOKEN` и `ITMO_KEYCLOAK_IDENTITY`. Входа по логину и паролю нет.
 
 | Файл | Роль |
 |---|---|
-| `itmo-id.ts` | Клиенты `student-personal-cabinet` (PKCE S256, `openid profile`) и `bars` (без PKCE, `openid`); authorize, форма, обмен, refresh; чтение `isu` из access token |
+| `itmo-id.ts` | Клиенты `student-personal-cabinet` (PKCE S256, `openid profile`) и `bars` (без PKCE, `openid`); authorize, обмен, refresh; чтение `isu` из access token |
 | `sso.ts` | Получение `code` для любого клиента: сначала `KEYCLOAK_IDENTITY` |
 | `token-manager.ts` | Access token для my.itmo.ru: кэш, refresh, затем SSO |
 | `bars-session.ts` | Сессия БАРС через `sso.ts` и `/login` |
@@ -409,8 +411,8 @@ my-itmo-api).
 
 1. Токен в памяти, если до истечения больше 30 с.
 2. Refresh token: из памяти, из `state.json`, из `ITMO_REFRESH_TOKEN` (по очереди, отвергнутый пропускается).
-3. Код через SSO: `KEYCLOAK_IDENTITY` из `state.json`, затем из `ITMO_KEYCLOAK_IDENTITY`, затем логин и пароль;
-   код обменивается на токены.
+3. Код через SSO: `KEYCLOAK_IDENTITY` из `state.json`, затем из `ITMO_KEYCLOAK_IDENTITY`; код обменивается на токены.
+   Сервер, подключённый через `pair`, использует только refresh token и cookie своего подключения.
 
 Подробности:
 

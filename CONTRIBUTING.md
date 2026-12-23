@@ -75,6 +75,7 @@ and the document together; the test compares them.
 ## Releases
 
 Releases are made only by the owner, by pushing a `2.x.y` tag on a `master`
-commit: `release.yml` publishes to Maven Central and creates a draft GitHub
+commit: `release.yml` uploads a signed deployment to Maven Central, which
+the owner then releases by hand in the Central Portal, and creates a draft GitHub
 release. The tag must equal `VERSION_NAME` in `gradle.properties`. Pull requests
 never push tags or run publishing tasks.
