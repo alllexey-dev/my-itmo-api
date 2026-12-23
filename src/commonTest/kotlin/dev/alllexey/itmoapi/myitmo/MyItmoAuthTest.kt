@@ -218,16 +218,20 @@ class MyItmoAuthTest {
     fun tenAreaCallsOnExpiredAccessCauseOneRefresh() = runTest {
         var refreshes = 0
         var apiCalls = 0
-        val engine = MockEngine { request ->
-            if (request.url.host == "id.itmo.ru") {
-                refreshes++
-                delay(10)
-                respond(tokenBody(testTokens(clock)), headers = headersOf(HttpHeaders.ContentType, "application/json"))
-            } else {
-                apiCalls++
-                respond("""{"response":{"qr_hex":"001122"}}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+        // One dispatcher for the handlers: on the engine's own threads the counters lose increments.
+        val engine = MockEngine(MockEngineConfig().apply {
+            dispatcher = StandardTestDispatcher(testScheduler)
+            addHandler { request ->
+                if (request.url.host == "id.itmo.ru") {
+                    refreshes++
+                    delay(10)
+                    respond(tokenBody(testTokens(clock)), headers = headersOf(HttpHeaders.ContentType, "application/json"))
+                } else {
+                    apiCalls++
+                    respond("""{"response":{"qr_hex":"001122"}}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+                }
             }
-        }
+        })
         val client = MyItmoClient(MyItmoConfiguration.DEFAULT, TokenTestStorage(testTokens(clock, expired = true)), engine, clock)
         try {
             List(10) { async { client.qr.getQrCode() } }.awaitAll()
