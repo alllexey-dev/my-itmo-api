@@ -183,6 +183,8 @@ My ITMO и БАРС приложение получает через неё.
 | [itmo-widgets-agent](https://github.com/alllexey-dev/itmo-widgets-agent) | Агент для компьютера или сервера: автозапись на спорт без телефона |
 | [itmo-mcp](https://github.com/alllexey-dev/itmo-mcp) | MCP-сервер ИТМО для Claude, Codex, Cursor и других ассистентов |
 | **my-itmo-api** (этот репозиторий) | Библиотека для My ITMO и БАРС: Kotlin Multiplatform и Java |
+| [itmo-map](https://github.com/alllexey-dev/itmo-map) | Карта кампуса и редактор планов |
+| [itmo-widgets-feedback](https://github.com/alllexey-dev/itmo-widgets-feedback) | Сайт обратной связи: ошибки, идеи и голосование |
 
 ## Разработчикам
 
